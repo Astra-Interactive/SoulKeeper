@@ -35,7 +35,7 @@ class CommandModule(
                 translationKrate = coreModule.translation,
                 dispatchers = coreModule.dispatchers,
             ),
-        ).create(),
+        ).build(),
         SoulKrateLiteralArgumentBuilder(
             multiplatformCommand = coreModule.multiplatformCommand,
             stringFormat = coreModule.yamlFormat,
@@ -44,13 +44,13 @@ class CommandModule(
             playerInventory = soulsModule.playerInventory,
             translationKrate = coreModule.translation,
             commandExceptionHandler = commandExceptionHandler,
-        ).create(),
+        ).build(),
         SoulsReloadLiteralArgumentBuilder(
             lifecyclePlugin = lifecyclePlugin,
             translationKrate = coreModule.translation,
             multiplatformCommand = coreModule.multiplatformCommand,
             commandExceptionHandler = commandExceptionHandler,
-        ).create()
+        ).build()
     )
 
     val lifecycle = Lifecycle.Lambda(

@@ -50,36 +50,28 @@ interface SoulsDaoModule {
             get() = listOf(
                 H2ToSqliteMigration(
                     dataFolder = dataFolder,
-                    createSchema = ::createSoulTables,
-                    createRepository = { database ->
-                        ExposedSoulRepository(
-                            databaseFlow = flowOf(database),
-                            dispatchers = dispatchers
-                        )
+                    createSchema = H2ToSqliteMigration.SchemaCreator(::initializeSoulTables),
+                    createRepository = H2ToSqliteMigration.RepositoryFactory { database ->
+                        ExposedSoulRepository(databaseFlow = flowOf(database), dispatchers = dispatchers)
                     }
                 ),
-                KrateFolderMigration(
-                    dataFolder = dataFolder,
-                    kratesFolder = dataFolder.resolve(".deaths")
-                )
+                KrateFolderMigration(dataFolder = dataFolder, kratesFolder = dataFolder.resolve(".deaths"))
             )
         private val dbConfigurationFlow = flow {
             if (!dataFolder.exists()) dataFolder.mkdirs()
-            val configuration = dataFolder.resolve("souls_v3")
-                .absolutePath
-                .let(DatabaseConfiguration::SQLite)
+            val configuration = dataFolder.resolve("souls_v3").absolutePath.let(DatabaseConfiguration::SQLite)
             emit(configuration)
         }
         override val databaseFlow: Flow<Database> = dbConfigurationFlow
             .onStart { runFileMigrations() }
             .flatMapLatest(::connectDatabase)
-            .onEach { database -> createDatabaseMigrator(database).migrate() }
+            .onEach { database -> buildDatabaseMigrator(database).migrate() }
             .onEach { database ->
                 TransactionManager.manager.defaultIsolationLevel = java.sql.Connection.TRANSACTION_SERIALIZABLE
-                createSoulTables(database)
+                initializeSoulTables(database)
             }
-            .retry { throwable ->
-                error(throwable) { "Could not connect to database" }
+            .retry { t ->
+                error(t) { "Could not connect to database" }
                 delay(5.seconds)
                 true
             }
@@ -94,22 +86,17 @@ interface SoulsDaoModule {
             dispatchers = dispatchers
         )
 
-        override val lifecycle: Lifecycle = Lifecycle.Lambda(
-            onDisable = {}
-        )
+        override val lifecycle: Lifecycle = Lifecycle.Lambda(onDisable = {})
 
-        private fun createDatabaseMigrator(database: Database): DatabaseMigrator {
+        private fun buildDatabaseMigrator(database: Database): DatabaseMigrator {
             return DatabaseMigrator(
                 database = database,
-                migrations = listOf(
-                    DropBrokenCreatedAtMigration(database),
-                    MakeCreatedAtNonNullMigration(database)
-                ),
+                migrations = listOf(DropBrokenCreatedAtMigration(database), MakeCreatedAtNonNullMigration(database)),
                 latestDbVersion = 2
             )
         }
 
-        private fun createSoulTables(database: Database) {
+        private fun initializeSoulTables(database: Database) {
             transaction(database) {
                 SchemaUtils.create(SoulTable)
                 SchemaUtils.create(SoulItemsTable)

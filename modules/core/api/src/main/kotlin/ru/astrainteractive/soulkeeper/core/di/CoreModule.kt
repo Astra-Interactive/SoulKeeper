@@ -60,10 +60,7 @@ class CoreModule(
     val soulsConfigKrate = DefaultMutableKrate(
         factory = ::SoulsConfig,
         loader = {
-            yamlFormat.parseOrWriteIntoDefault(
-                file = dataFolder.resolve("souls_config.yml"),
-                default = ::SoulsConfig
-            )
+            yamlFormat.parseOrWriteIntoDefault(file = dataFolder.resolve("souls_config.yml"), default = ::SoulsConfig)
         }
     ).asCachedKrate()
 

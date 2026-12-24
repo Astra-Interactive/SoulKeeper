@@ -36,6 +36,7 @@ data class SoulsConfig(
         "ITEMS_ONLY - only items will be public",
         "EXP_AND_ITEMS - exp and items will be public",
     )
+    @SerialName("pvpBehaviour")
     val pvpBehaviour: PvpBehaviour = PvpBehaviour.NONE,
     @YamlComment("The amount of xp will be retained in soul. [0.0, 1.0]")
     @SerialName("retained_xp")
@@ -52,6 +53,7 @@ data class SoulsConfig(
     )
     val displaySoulTitles: Boolean = true,
     @YamlComment("Locate minimum Y coord of soul in the end dimension")
+    @SerialName("endLocationLimitY")
     val endLocationLimitY: Double = 0.0
 ) {
     @Serializable
@@ -60,58 +62,47 @@ data class SoulsConfig(
         val soulItems: Particle = Particle(
             key = "dust",
             count = 30,
-            dustOptions = Particle.DustOptions(
-                color = 0xFFFFFF,
-                size = 2f
-            )
+            dustOptions = Particle.DustOptions(color = 0xFFFFFF, size = 2f)
         ),
         @SerialName("soul_xp")
         val soulXp: Particle = Particle(
             key = "dust",
             count = 30,
-            dustOptions = Particle.DustOptions(
-                color = 0x00FFFF,
-                size = 2f
-            )
+            dustOptions = Particle.DustOptions(color = 0x00FFFF, size = 2f)
         ),
         @SerialName("soul_gone")
         val soulGone: Particle = Particle(
             key = "dust",
             count = 128,
-            dustOptions = Particle.DustOptions(
-                color = 0xFFFF00,
-                size = 32f
-            )
+            dustOptions = Particle.DustOptions(color = 0xFFFF00, size = 32f)
         ),
         @SerialName("soul_created")
         val soulCreated: Particle = Particle(
             key = "dust",
             count = 128,
-            dustOptions = Particle.DustOptions(
-                color = 0xeb3437,
-                size = 64f
-            )
+            dustOptions = Particle.DustOptions(color = 0xeb3437, size = 64f)
         ),
         @SerialName("soul_content_left")
         val soulContentLeft: Particle = Particle(
             key = "dust",
             count = 32,
-            dustOptions = Particle.DustOptions(
-                color = 0xa103fc,
-                size = 32f
-            )
+            dustOptions = Particle.DustOptions(color = 0xa103fc, size = 32f)
         ),
     ) {
         @Serializable
         data class Particle(
+            @SerialName("key")
             val key: String,
+            @SerialName("count")
             val count: Int,
             @SerialName("dust_options")
             val dustOptions: DustOptions? = null
         ) {
             @Serializable
             data class DustOptions(
+                @SerialName("color")
                 val color: Int,
+                @SerialName("size")
                 val size: Float
             )
         }
@@ -120,36 +111,25 @@ data class SoulsConfig(
     @Serializable
     data class Sounds(
         @SerialName("collect_xp")
-        val collectXp: SoundConfig = SoundConfig(
-            id = "entity.experience_orb.pickup"
-        ),
+        val collectXp: SoundConfig = SoundConfig(id = SoundId("entity.experience_orb.pickup")),
         @SerialName("collect_item")
-        val collectItem: SoundConfig = SoundConfig(
-            id = "item.trident.return"
-        ),
+        val collectItem: SoundConfig = SoundConfig(id = SoundId("item.trident.return")),
         @SerialName("soul_disappear")
-        val soulDisappear: SoundConfig = SoundConfig(
-            id = "entity.generic.extinguish_fire"
-        ),
+        val soulDisappear: SoundConfig = SoundConfig(id = SoundId("entity.generic.extinguish_fire")),
         @SerialName("soul_dropped")
-        val soulDropped: SoundConfig = SoundConfig(
-            id = "block.bell.resonate"
-        ),
+        val soulDropped: SoundConfig = SoundConfig(id = SoundId("block.bell.resonate")),
         @SerialName("soul_calling")
-        val calling: SoundConfig = SoundConfig(
-            id = "block.beacon.ambient",
-            volume = 16f
-        ),
+        val calling: SoundConfig = SoundConfig(id = SoundId("block.beacon.ambient"), volume = 16f),
         @SerialName("soul_content_left")
-        val soulContentLeft: SoundConfig = SoundConfig(
-            id = "minecraft:block.anvil.place",
-            volume = 16f
-        ),
+        val soulContentLeft: SoundConfig = SoundConfig(id = SoundId("minecraft:block.anvil.place"), volume = 16f),
     ) {
         @Serializable
         data class SoundConfig(
-            val id: String,
+            @SerialName("id")
+            val id: SoundId,
+            @SerialName("volume")
             val volume: Float = 1f,
+            @SerialName("pitch")
             val pitch: Float = 0.75f
         )
     }

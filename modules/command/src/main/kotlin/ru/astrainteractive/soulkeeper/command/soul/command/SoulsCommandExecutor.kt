@@ -23,7 +23,7 @@ import ru.astrainteractive.soulkeeper.command.soul.api.SoulsCommand
 import ru.astrainteractive.soulkeeper.command.soul.util.append
 import ru.astrainteractive.soulkeeper.command.soul.util.canFreeSoul
 import ru.astrainteractive.soulkeeper.command.soul.util.canTeleportToSoul
-import ru.astrainteractive.soulkeeper.command.soul.util.formatTimeAgo
+import ru.astrainteractive.soulkeeper.command.soul.util.selectTimeAgoComponent
 import ru.astrainteractive.soulkeeper.command.soul.util.timeAgo
 import ru.astrainteractive.soulkeeper.core.plugin.model.PluginPermission
 import ru.astrainteractive.soulkeeper.core.plugin.model.PluginTranslation
@@ -47,26 +47,8 @@ internal class SoulsCommandExecutor(
         onBufferOverflow = BufferOverflow.DROP_OLDEST
     )
 
-    private fun createPagingMessage(
-        input: SoulsCommand.Intent.List,
-        maxPages: Int
-    ): Component {
-        val locale = input.sender.locale
-        val nextPageComponent = translation.soulList.nextPage.toComponent(locale)
-            .clickable { clickedIntents.tryEmit(input.copy(page = input.page.plus(1))) }
-            .takeIf { input.page < maxPages }
-            .orEmpty()
-        val prevPageComponent = translation.soulList.previousPage.toComponent(locale)
-            .clickable { clickedIntents.tryEmit(input.copy(page = input.page.plus(-1))) }
-            .appendSpace().takeIf { input.page > 0 }
-            .orEmpty()
-        return nextPageComponent.append(prevPageComponent, true)
-    }
-
     private suspend fun loadFilteredSouls(sender: KCommandSender): List<DatabaseSoul> {
-        val souls = soulRepository.loadSouls()
-            .getOrNull()
-            .orEmpty()
+        val souls = soulRepository.loadSouls().getOrNull().orEmpty()
         return when (sender) {
             is KPlayerKCommandSender -> {
                 souls
@@ -87,29 +69,14 @@ internal class SoulsCommandExecutor(
         }
     }
 
-    private fun findPageSouls(souls: List<DatabaseSoul>, page: Int): List<DatabaseSoul> {
-        val pageOffset = page.times(SoulsCommand.PAGE_SIZE)
-        val start = pageOffset.coerceIn(0, souls.size)
-        val end = pageOffset
-            .plus(SoulsCommand.PAGE_SIZE)
-            .coerceAtMost(souls.size)
-        return if (start == end) {
-            emptyList()
-        } else if (end == 0) {
-            emptyList()
-        } else {
-            souls.subList(start, end)
-        }
-    }
-
-    private fun createListingItemComponent(
+    private fun buildListingItemComponent(
         soul: Soul,
         page: Int,
         i: Int,
         location: KLocation?,
         locale: Locale
     ): Component {
-        val timeAgoFormatted = formatTimeAgo(translation, soul.createdAt.timeAgo(now = clock.now()))
+        val timeAgoFormatted = selectTimeAgoComponent(translation, soul.createdAt.timeAgo(now = clock.now()))
         val pageOffset = page.times(SoulsCommand.PAGE_SIZE)
         return translation.soulList.entry(
             index = pageOffset.plus(i.plus(1)),
@@ -125,7 +92,7 @@ internal class SoulsCommandExecutor(
         ).toComponent(locale)
     }
 
-    private fun createFreeSoulComponent(
+    private fun buildFreeSoulComponent(
         sender: KCommandSender,
         soul: DatabaseSoul
     ): Component? {
@@ -137,7 +104,7 @@ internal class SoulsCommandExecutor(
             .clickable { clickedIntents.tryEmit(SoulsCommand.Intent.Free(sender, soul.id)) }
     }
 
-    private fun createTeleportSoulComponent(
+    private fun buildTeleportSoulComponent(
         sender: KCommandSender,
         soul: DatabaseSoul
     ): Component? {
@@ -152,7 +119,16 @@ internal class SoulsCommandExecutor(
         ioScope.launch {
             val filteredSouls = loadFilteredSouls(input.sender)
             val maxPages = filteredSouls.size.div(SoulsCommand.PAGE_SIZE)
-            val pageSouls = findPageSouls(filteredSouls, input.page)
+            val pageOffset = input.page.times(SoulsCommand.PAGE_SIZE)
+            val start = pageOffset.coerceIn(0, filteredSouls.size)
+            val end = pageOffset.plus(SoulsCommand.PAGE_SIZE).coerceAtMost(filteredSouls.size)
+            val pageSouls = if (start == end) {
+                emptyList()
+            } else if (end == 0) {
+                emptyList()
+            } else {
+                filteredSouls.subList(start, end)
+            }
             if (pageSouls.isEmpty()) {
                 input.sender.sendMessage(translation.soulList.emptyPage(input.page.plus(1)))
                 return@launch
@@ -161,7 +137,7 @@ internal class SoulsCommandExecutor(
             input.sender.sendMessage(translation.soulList.title)
 
             pageSouls.forEachIndexed { i, soul ->
-                val component = createListingItemComponent(
+                val component = buildListingItemComponent(
                     soul = soul,
                     page = input.page,
                     i = i,
@@ -170,27 +146,22 @@ internal class SoulsCommandExecutor(
                         ?.instance
                         ?.getLocation(),
                     locale = input.sender.locale
-                ).append(
-                    addSpace = true,
-                    other = createFreeSoulComponent(
-                        sender = input.sender,
-                        soul = soul
-                    )
-                ).append(
-                    addSpace = true,
-                    other = createTeleportSoulComponent(
-                        sender = input.sender,
-                        soul = soul
-                    )
                 )
+                    .append(addSpace = true, other = buildFreeSoulComponent(sender = input.sender, soul = soul))
+                    .append(addSpace = true, other = buildTeleportSoulComponent(sender = input.sender, soul = soul))
                 input.sender.sendMessage(component)
             }
-            input.sender.sendMessage(
-                createPagingMessage(
-                    input = input,
-                    maxPages = maxPages
-                )
-            )
+            val locale = input.sender.locale
+            val nextPageComponent = translation.soulList.nextPage.toComponent(locale)
+                .clickable { clickedIntents.tryEmit(input.copy(page = input.page.plus(1))) }
+                .takeIf { input.page < maxPages }
+                .orEmpty()
+            val prevPageComponent = translation.soulList.previousPage.toComponent(locale)
+                .clickable { clickedIntents.tryEmit(input.copy(page = input.page.plus(-1))) }
+                .appendSpace()
+                .takeIf { input.page > 0 }
+                .orEmpty()
+            input.sender.sendMessage(nextPageComponent.append(prevPageComponent, true))
         }
     }
 
@@ -217,9 +188,7 @@ internal class SoulsCommandExecutor(
 
     private fun executeTeleport(input: SoulsCommand.Intent.TeleportToSoul) {
         ioScope.launch {
-            val location = soulRepository.loadSoul(input.soulId)
-                .getOrNull()
-                ?.location
+            val location = soulRepository.loadSoul(input.soulId).getOrNull()?.location
             if (location == null) {
                 input.player.sendMessage(translation.soul.notFound)
                 return@launch

@@ -17,7 +17,7 @@ internal class SoulsReloadLiteralArgumentBuilder(
 ) {
     private val translation by translationKrate
 
-    fun create(): LiteralArgumentBuilder<*> {
+    fun build(): LiteralArgumentBuilder<*> {
         return with(multiplatformCommand) {
             command("skreload") {
                 runs(onFailure = commandExceptionHandler::onFailure) { ctx ->

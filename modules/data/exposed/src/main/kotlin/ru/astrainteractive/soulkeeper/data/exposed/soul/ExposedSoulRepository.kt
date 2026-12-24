@@ -9,7 +9,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.between
 import org.jetbrains.exposed.v1.core.eq
@@ -35,7 +34,6 @@ import ru.astrainteractive.soulkeeper.data.dao.soul.model.DefaultSoul
 import ru.astrainteractive.soulkeeper.data.dao.soul.model.ItemDatabaseSoul
 import ru.astrainteractive.soulkeeper.data.dao.soul.model.SoulId
 import ru.astrainteractive.soulkeeper.data.dao.soul.model.SoulNotFoundException
-import ru.astrainteractive.soulkeeper.data.dao.soul.model.StringFormatObject
 import ru.astrainteractive.soulkeeper.data.exposed.soul.table.SoulItemsTable
 import ru.astrainteractive.soulkeeper.data.exposed.soul.table.SoulTable
 import java.util.UUID
@@ -59,17 +57,13 @@ internal class ExposedSoulRepository(
         block: suspend () -> T
     ): Result<T> {
         return try {
-            val value = withContext(dispatchers.IO) {
-                mutex.withLock {
-                    block.invoke()
-                }
-            }
+            val value = withContext(dispatchers.IO) { mutex.withLock { block.invoke() } }
             Result.success(value)
-        } catch (cancellation: CancellationException) {
-            throw cancellation
-        } catch (throwable: Exception) {
-            error(throwable) { "#$tag error: ${throwable.message}" }
-            Result.failure(throwable)
+        } catch (t: CancellationException) {
+            throw t
+        } catch (t: Exception) {
+            error(t) { "#$tag error: ${t.message}" }
+            Result.failure(t)
         }
     }
 
@@ -82,43 +76,30 @@ internal class ExposedSoulRepository(
             .toSet()
     }
 
-    private fun findSoulItems(soulId: SoulId): List<StringFormatObject> {
-        return SoulItemsTable.selectAll()
-            .where { SoulItemsTable.soulId eq soulId.value }
-            .map { row -> row[SoulItemsTable.itemStack] }
-    }
-
-    private fun toDatabaseSoul(row: ResultRow, hasItems: Boolean): DatabaseSoul {
-        return DatabaseSoul(
-            id = SoulId(row[SoulTable.id].value),
-            ownerUUID = UUID.fromString(row[SoulTable.ownerUUID]),
-            ownerLastName = row[SoulTable.ownerLastName],
-            createdAt = row[SoulTable.created_at],
-            isFree = row[SoulTable.isFree],
-            exp = row[SoulTable.exp],
-            hasItems = hasItems,
-            location = KLocation(
-                x = row[SoulTable.locationX],
-                y = row[SoulTable.locationY],
-                z = row[SoulTable.locationZ],
-                worldName = row[SoulTable.locationWorld]
-            )
-        )
-    }
-
     private fun Query.toDatabaseSouls(): List<DatabaseSoul> {
         val rows = toList()
         val soulIdsWithItems = findSoulIdsWithItems(rows.map { row -> SoulId(row[SoulTable.id].value) })
         return rows.map { row ->
             val soulId = SoulId(row[SoulTable.id].value)
-            toDatabaseSoul(
-                row = row,
-                hasItems = soulId in soulIdsWithItems
+            DatabaseSoul(
+                id = soulId,
+                ownerUUID = UUID.fromString(row[SoulTable.ownerUUID]),
+                ownerLastName = row[SoulTable.ownerLastName],
+                createdAt = row[SoulTable.created_at],
+                isFree = row[SoulTable.isFree],
+                exp = row[SoulTable.exp],
+                hasItems = soulId in soulIdsWithItems,
+                location = KLocation(
+                    x = row[SoulTable.locationX],
+                    y = row[SoulTable.locationY],
+                    z = row[SoulTable.locationZ],
+                    worldName = row[SoulTable.locationWorld]
+                )
             )
         }
     }
 
-    private fun findSoulUnsafe(id: SoulId): DatabaseSoul {
+    private fun loadSoulUnsafe(id: SoulId): DatabaseSoul {
         return SoulTable.selectAll()
             .where { SoulTable.id eq id.value }
             .limit(1)
@@ -131,10 +112,7 @@ internal class ExposedSoulRepository(
         return safeRun("loadSouls") {
             transaction(databaseFlow.first()) {
                 SoulTable.selectAll()
-                    .orderBy(
-                        column = SoulTable.created_at,
-                        order = SortOrder.DESC
-                    )
+                    .orderBy(column = SoulTable.created_at, order = SortOrder.DESC)
                     .toDatabaseSouls()
             }
         }
@@ -143,7 +121,7 @@ internal class ExposedSoulRepository(
     override suspend fun loadSoul(id: SoulId): Result<DatabaseSoul> {
         return safeRun("loadSoul") {
             transaction(databaseFlow.first()) {
-                findSoulUnsafe(id)
+                loadSoulUnsafe(id)
             }
         }
     }
@@ -182,7 +160,7 @@ internal class ExposedSoulRepository(
                     this[SoulItemsTable.itemStack] = item
                 }
 
-                findSoulUnsafe(SoulId(soulId.value))
+                loadSoulUnsafe(SoulId(soulId.value))
             }
         }.onSuccess { soulsChangedSharedFlow.emit(Unit) }
     }
@@ -251,7 +229,9 @@ internal class ExposedSoulRepository(
     ): Result<ItemDatabaseSoul> {
         return safeRun("toItemDatabaseSoul") {
             transaction(databaseFlow.first()) {
-                val items = findSoulItems(soul.id)
+                val items = SoulItemsTable.selectAll()
+                    .where { SoulItemsTable.soulId eq soul.id.value }
+                    .map { row -> row[SoulItemsTable.itemStack] }
                 ItemDatabaseSoul(
                     id = soul.id,
                     ownerUUID = soul.ownerUUID,

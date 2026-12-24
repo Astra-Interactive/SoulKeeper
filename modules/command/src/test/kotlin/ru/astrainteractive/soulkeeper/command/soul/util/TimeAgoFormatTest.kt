@@ -17,7 +17,7 @@ class TimeAgoFormatTest {
     private val translation = PluginTranslation()
 
     private fun plain(elapsed: TimeAgo): String {
-        val component = formatTimeAgo(translation, elapsed).toComponent(Locale.US)
+        val component = selectTimeAgoComponent(translation, elapsed).toComponent(Locale.US)
         return PlainTextComponentSerializer.plainText().serialize(component)
     }
 

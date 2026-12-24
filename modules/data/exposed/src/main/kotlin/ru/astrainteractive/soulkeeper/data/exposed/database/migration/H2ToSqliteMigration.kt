@@ -17,18 +17,23 @@ import java.io.File
 
 internal class H2ToSqliteMigration(
     private val dataFolder: File,
-    private val createSchema: (Database) -> Unit,
-    private val createRepository: (Database) -> SoulRepository
+    private val createSchema: SchemaCreator,
+    private val createRepository: RepositoryFactory
 ) : FileMigration, Logger by JUtiltLogger("SoulKeeper-H2ToSqliteMigration") {
+
+    fun interface SchemaCreator {
+        operator fun invoke(database: Database)
+    }
+
+    fun interface RepositoryFactory {
+        operator fun invoke(database: Database): SoulRepository
+    }
 
     override suspend fun migrate() {
         return coroutineScope {
             if (!dataFolder.resolve("souls_v2.mv.db").exists()) return@coroutineScope
             info { "#migrate started migration of database..." }
-            val h2Database = dataFolder.resolve("souls_v2")
-                .absolutePath
-                .let(DatabaseConfiguration::H2)
-                .connect()
+            val h2Database = dataFolder.resolve("souls_v2").absolutePath.let(DatabaseConfiguration::H2).connect()
             val sqliteDatabase = dataFolder.resolve("souls_v3")
                 .absolutePath
                 .let(DatabaseConfiguration::SQLite)
@@ -38,8 +43,8 @@ internal class H2ToSqliteMigration(
             val sqliteSoulRepository = createRepository.invoke(sqliteDatabase)
             val h2SoulRepository = createRepository.invoke(h2Database)
             h2SoulRepository.loadSouls()
-                .onFailure { throwable ->
-                    error(throwable) { "Could not convert souls from H2 to SQLite" }
+                .onFailure { t ->
+                    error(t) { "Could not convert souls from H2 to SQLite" }
                     return@coroutineScope
                 }
                 .getOrNull()

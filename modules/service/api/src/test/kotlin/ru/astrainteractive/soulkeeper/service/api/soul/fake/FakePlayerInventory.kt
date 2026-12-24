@@ -16,9 +16,6 @@ internal class FakePlayerInventory : PlayerInventory {
     override fun addItems(player: OnlineKPlayer, items: List<StringFormatObject>): AddItemsResult {
         val added = items.take(freeSlots)
         receivedItems += added
-        return AddItemsResult(
-            leftovers = items.drop(added.size),
-            isAnyItemAdded = added.isNotEmpty()
-        )
+        return AddItemsResult(leftovers = items.drop(added.size), isAnyItemAdded = added.isNotEmpty())
     }
 }

@@ -20,7 +20,7 @@ object ForgeEffectEmitter : EffectEmitter {
         sound: SoulsConfig.Sounds.SoundConfig
     ) {
         val serverPlayer = MinecraftUtil.getOnlinePlayer(player.uuid) ?: return
-        val soundEvent = BuiltInRegistries.SOUND_EVENT.get(ResourceLocation.parse(sound.id)) ?: return
+        val soundEvent = BuiltInRegistries.SOUND_EVENT.get(ResourceLocation.parse(sound.id.value)) ?: return
         serverPlayer.playNotifySound(
             soundEvent,
             SoundSource.PLAYERS,

@@ -92,10 +92,7 @@ internal class PacketEventsArmorStandDisplay(
         ids: Collection<Int>
     ) {
         val bukkitPlayer = Bukkit.getPlayer(player.uuid) ?: return
-        destroy(
-            bukkitPlayer,
-            ids
-        )
+        destroy(bukkitPlayer, ids)
     }
 
     override fun show(

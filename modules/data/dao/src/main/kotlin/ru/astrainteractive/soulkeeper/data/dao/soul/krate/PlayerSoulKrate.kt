@@ -24,15 +24,13 @@ class PlayerSoulKrate(
     private val krate = DefaultSuspendMutableKrate(
         factory = { null },
         loader = {
-            val file = kratesFolder
-                .resolve("$ownerUUID")
-                .resolve("${createdAt.epochSeconds}_$readIndex.yml")
+            val file = kratesFolder.resolve("$ownerUUID").resolve("${createdAt.epochSeconds}_$readIndex.yml")
             stringFormat.parse<DefaultSoul>(file)
-                .onFailure { throwable -> error(throwable) { "Failed to load soul for $ownerUUID" } }
+                .onFailure { t -> error(t) { "Failed to load soul for $ownerUUID" } }
                 .getOrNull()
         },
         saver = saver@{ defaultSoul ->
-            val file = createFile()
+            val file = reserveFile()
             if (defaultSoul == null) {
                 file.renameTo(file.resolveSibling("${file.nameWithoutExtension}.deleted"))
                 return@saver
@@ -41,7 +39,7 @@ class PlayerSoulKrate(
         }
     )
 
-    private fun createFile(): File {
+    private fun reserveFile(): File {
         val parentDir = kratesFolder.resolve("$ownerUUID")
         parentDir.mkdirs()
 

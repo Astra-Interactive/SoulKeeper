@@ -22,9 +22,7 @@ class BukkitPlatformSoulsModule(
     bukkitCoreModule: BukkitCoreModule
 ) : PlatformSoulsModule {
     override val platformServer: PlatformServer = BukkitPlatformServer()
-    override val eventProvider: EventProvider = BukkitEventProvider(
-        plugin = bukkitCoreModule.plugin
-    )
+    override val eventProvider: EventProvider = BukkitEventProvider(plugin = bukkitCoreModule.plugin)
     override val isDeadPlayerProvider: IsDeadPlayerProvider = BukkitIsDeadPlayerProvider
     override val onlineMinecraftPlayerExperiencedFactory = BukkitExperienced.OnlineMinecraftPlayerResolver
 

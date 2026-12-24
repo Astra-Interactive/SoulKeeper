@@ -14,7 +14,7 @@ internal class SoulsListLiteralArgumentBuilder(
     private val soulsCommandExecutor: SoulsCommandExecutor,
     private val commandExceptionHandler: CommandExceptionHandler,
 ) {
-    fun create(): LiteralArgumentBuilder<*> {
+    fun build(): LiteralArgumentBuilder<*> {
         return with(multiplatformCommand) {
             command("souls") {
                 literal("page") {
@@ -24,10 +24,9 @@ internal class SoulsListLiteralArgumentBuilder(
                     ) { pageArg ->
                         runs(commandExceptionHandler::onFailure) { ctx ->
                             val page = ctx.requireArgument(pageArg)
-                            SoulsCommand.Intent.List(
-                                sender = ctx.getSender(),
-                                page = page
-                            ).run(soulsCommandExecutor::execute)
+                            soulsCommandExecutor.execute(
+                                SoulsCommand.Intent.List(sender = ctx.getSender(), page = page)
+                            )
                         }
                     }
                 }
@@ -37,10 +36,12 @@ internal class SoulsListLiteralArgumentBuilder(
                         LongArgumentType.longArg(0)
                     ) { idArg ->
                         runs(commandExceptionHandler::onFailure) { ctx ->
-                            SoulsCommand.Intent.Free(
-                                sender = ctx.getSender(),
-                                soulId = SoulId(ctx.requireArgument(idArg))
-                            ).run(soulsCommandExecutor::execute)
+                            soulsCommandExecutor.execute(
+                                SoulsCommand.Intent.Free(
+                                    sender = ctx.getSender(),
+                                    soulId = SoulId(ctx.requireArgument(idArg))
+                                )
+                            )
                         }
                     }
                 }
@@ -51,18 +52,17 @@ internal class SoulsListLiteralArgumentBuilder(
                     ) { idArg ->
                         runs(commandExceptionHandler::onFailure) { ctx ->
                             ctx.requirePermission(PluginPermission.TeleportToSouls)
-                            SoulsCommand.Intent.TeleportToSoul(
-                                player = ctx.requirePlayer(),
-                                soulId = SoulId(ctx.requireArgument(idArg))
-                            ).run(soulsCommandExecutor::execute)
+                            soulsCommandExecutor.execute(
+                                SoulsCommand.Intent.TeleportToSoul(
+                                    player = ctx.requirePlayer(),
+                                    soulId = SoulId(ctx.requireArgument(idArg))
+                                )
+                            )
                         }
                     }
                 }
                 runs(commandExceptionHandler::onFailure) { ctx ->
-                    SoulsCommand.Intent.List(
-                        sender = ctx.getSender(),
-                        page = 0
-                    ).run(soulsCommandExecutor::execute)
+                    soulsCommandExecutor.execute(SoulsCommand.Intent.List(sender = ctx.getSender(), page = 0))
                 }
             }
         }

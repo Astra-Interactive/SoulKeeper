@@ -3,6 +3,7 @@ package ru.astrainteractive.soulkeeper.service.api.util
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.launch
+import ru.astrainteractive.klibs.mikro.core.util.tryCast
 
 internal inline fun <reified T, R> combineInstantly(
     vararg flows: Flow<T>,
@@ -30,10 +31,7 @@ internal inline fun <reified T1, reified T2, R> combineInstantly(
         flow,
         flow2
     ) { array ->
-        transform.invoke(
-            array[0] as? T1,
-            array[1] as? T2
-        )
+        transform.invoke(array[0]?.tryCast<T1>(), array[1]?.tryCast<T2>())
     }
 }
 
@@ -49,9 +47,9 @@ internal inline fun <reified T1, reified T2, reified T3, R> combineInstantly(
         flow3
     ) { array ->
         transform.invoke(
-            array[0] as? T1,
-            array[1] as? T2,
-            array[2] as? T3
+            array[0]?.tryCast<T1>(),
+            array[1]?.tryCast<T2>(),
+            array[2]?.tryCast<T3>()
         )
     }
 }

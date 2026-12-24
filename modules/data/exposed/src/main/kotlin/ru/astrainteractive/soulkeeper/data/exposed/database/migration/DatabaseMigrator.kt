@@ -12,19 +12,6 @@ internal class DatabaseMigrator(
     private val latestDbVersion: Int
 ) : Logger by JUtiltLogger("SoulKeeper-DatabaseMigrator") {
 
-    private fun isTableExists(
-        database: Database,
-        tableName: String
-    ): Boolean {
-        return transaction(database) {
-            var exists = false
-            exec("SELECT name FROM sqlite_master WHERE type='table' AND name='$tableName'") { rs ->
-                exists = rs.next()
-            }
-            exists
-        }
-    }
-
     private fun hasAnyUserTables(database: Database): Boolean {
         return transaction(database) {
             var count = 0
@@ -54,7 +41,13 @@ internal class DatabaseMigrator(
 
     @Suppress("MaxLineLength", "MaximumLineLength")
     private fun loadCurrentVersion(database: Database): Int {
-        val versionTableExists = isTableExists(database, "DB_VERSION")
+        val versionTableExists = transaction(database) {
+            var exists = false
+            exec("SELECT name FROM sqlite_master WHERE type='table' AND name='DB_VERSION'") { rs ->
+                exists = rs.next()
+            }
+            exists
+        }
         if (!versionTableExists) {
             val isFreshDatabase = !hasAnyUserTables(database)
             val initialVersion = if (isFreshDatabase) latestDbVersion else DEFAULT_VERSION

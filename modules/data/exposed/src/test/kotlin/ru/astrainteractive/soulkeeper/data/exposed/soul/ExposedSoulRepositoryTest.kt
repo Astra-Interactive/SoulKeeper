@@ -46,10 +46,7 @@ class ExposedSoulRepositoryTest {
     @BeforeTest
     fun setUp() {
         databaseFile = createTempFile(prefix = "souls_dao_test", suffix = ".db").toFile()
-        database = Database.connect(
-            url = "jdbc:sqlite:${databaseFile.absolutePath}",
-            driver = "org.sqlite.JDBC"
-        )
+        database = Database.connect(url = "jdbc:sqlite:${databaseFile.absolutePath}", driver = "org.sqlite.JDBC")
         transaction(database) {
             SchemaUtils.create(SoulTable, SoulItemsTable)
         }
