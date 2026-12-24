@@ -11,9 +11,9 @@ linter {
 }
 
 dependencies {
-    implementation(libs.kotlin.serialization.json)
+    implementation(libs.kotlin.json.serialization)
     implementation(libs.minecraft.astralibs.core)
-    implementation(libs.minecraft.astralibs.core.forge)
+    implementation(libs.minecraft.astralibs.forge.core)
     implementation(projects.modules.core.api)
 }
 
