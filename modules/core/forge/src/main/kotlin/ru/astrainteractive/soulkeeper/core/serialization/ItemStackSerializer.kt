@@ -24,22 +24,17 @@ object ItemStackSerializer : KSerializer<ItemStack> {
             ?: error("Server is not running")
     }
 
-    private fun parseNbt(string: String): CompoundTag {
-        return try {
-            TagParser.parseTag(string)
-        } catch (e: Exception) {
-            throw IllegalArgumentException("Could not parse ItemStack string: $string", e)
-        }
-    }
-
     fun encodeToString(itemStack: ItemStack): String {
         return itemStack.save(requireHolderLookup()).toString()
     }
 
     fun decodeFromString(string: String): Result<ItemStack> {
+        val parsedNbt = runCatching { TagParser.parseTag(string) }.getOrElse { t ->
+            return Result.failure(IllegalArgumentException("Could not parse ItemStack string: $string", t))
+        }
         return runCatching {
             val nbt = CompoundTag()
-            nbt.merge(parseNbt(string))
+            nbt.merge(parsedNbt)
             ItemStack.parse(requireHolderLookup(), nbt).get()
         }
     }

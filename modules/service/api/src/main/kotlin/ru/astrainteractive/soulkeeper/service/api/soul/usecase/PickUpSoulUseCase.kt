@@ -37,7 +37,7 @@ internal class PickUpSoulUseCase(
                 player = player,
                 sound = soulsConfig.sounds.collectXp
             )
-            experiencedFactory.create(player).giveExperience(soul.exp)
+            experiencedFactory.resolve(player).giveExperience(soul.exp)
         }
         soulRepository.updateSoul(soulWithoutExp)
         return soulWithoutExp
@@ -46,9 +46,7 @@ internal class PickUpSoulUseCase(
     private suspend fun pickUpItems(player: OnlineKPlayer, soul: ItemDatabaseSoul): List<StringFormatObject> {
         if (soul.items.isEmpty()) return emptyList()
         if (!playerInventory.canPickUpItems(player)) return soul.items
-        val result = withContext(dispatchers.Main) {
-            playerInventory.addItems(player, soul.items)
-        }
+        val result = withContext(dispatchers.Main) { playerInventory.addItems(player, soul.items) }
         if (!result.isAnyItemAdded) return soul.items
         withContext(dispatchers.Main) {
             effectEmitter.playSoundForPlayer(
@@ -61,45 +59,37 @@ internal class PickUpSoulUseCase(
         return result.leftovers
     }
 
-    private suspend fun showContentLeft(player: OnlineKPlayer, soul: ItemDatabaseSoul) {
-        withContext(dispatchers.Main) {
-            effectEmitter.playSoundForPlayer(
-                location = soul.location,
-                player = player,
-                sound = soulsConfig.sounds.soulContentLeft
-            )
-            effectEmitter.spawnParticleForPlayer(
-                location = soul.location,
-                player = player,
-                config = soulsConfig.particles.soulContentLeft
-            )
-        }
-    }
-
-    private suspend fun showSoulGone(player: OnlineKPlayer, soul: ItemDatabaseSoul) {
-        withContext(dispatchers.Main) {
-            effectEmitter.playSoundForPlayer(
-                location = soul.location,
-                player = player,
-                sound = soulsConfig.sounds.soulDisappear
-            )
-            effectEmitter.spawnParticleForPlayer(
-                location = soul.location,
-                player = player,
-                config = soulsConfig.particles.soulGone
-            )
-        }
-    }
-
     suspend operator fun invoke(player: OnlineKPlayer, soul: ItemDatabaseSoul): PickUpSoulResult {
         val soulWithoutExp = pickUpExp(player, soul)
         val leftovers = pickUpItems(player, soulWithoutExp)
         if (leftovers.isNotEmpty()) {
-            showContentLeft(player, soulWithoutExp)
+            withContext(dispatchers.Main) {
+                effectEmitter.playSoundForPlayer(
+                    location = soulWithoutExp.location,
+                    player = player,
+                    sound = soulsConfig.sounds.soulContentLeft
+                )
+                effectEmitter.spawnParticleForPlayer(
+                    location = soulWithoutExp.location,
+                    player = player,
+                    config = soulsConfig.particles.soulContentLeft
+                )
+            }
             return PickUpSoulResult.SomethingRest
         }
         soulRepository.deleteSoul(soul.id)
-        showSoulGone(player, soulWithoutExp)
+        withContext(dispatchers.Main) {
+            effectEmitter.playSoundForPlayer(
+                location = soulWithoutExp.location,
+                player = player,
+                sound = soulsConfig.sounds.soulDisappear
+            )
+            effectEmitter.spawnParticleForPlayer(
+                location = soulWithoutExp.location,
+                player = player,
+                config = soulsConfig.particles.soulGone
+            )
+        }
         return PickUpSoulResult.AllPickedUp
     }
 }

@@ -66,7 +66,7 @@ internal class ForgeSoulEvents(
             val droppedXp = takeDroppedXp(event)
             if (droppedXp <= 0) return@onEach
 
-            createOrUpdateSoul(
+            saveSoul(
                 serverPlayer = serverPlayer,
                 droppedXp = droppedXp,
                 soulItems = null
@@ -81,7 +81,7 @@ internal class ForgeSoulEvents(
 
             val soulItems = takeItems(event)
             if (soulItems.isEmpty()) return@onEach
-            createOrUpdateSoul(
+            saveSoul(
                 serverPlayer = serverPlayer,
                 droppedXp = null,
                 soulItems = soulItems
@@ -89,32 +89,12 @@ internal class ForgeSoulEvents(
         }
         .launchIn(mainScope)
 
-    private suspend fun spawnSoulEffects(
-        location: KLocation,
-        onlineMinecraftPlayer: OnlineKPlayer
-    ) {
-        withContext(dispatchers.Main) {
-            effectEmitter.spawnParticleForPlayer(
-                location = location,
-                player = onlineMinecraftPlayer,
-                config = soulsConfig.particles.soulCreated,
-            )
-            effectEmitter.playSoundForPlayer(
-                location = location,
-                player = onlineMinecraftPlayer,
-                sound = soulsConfig.sounds.soulDropped,
-            )
-        }
-    }
-
     private suspend fun updateSoulUnsafe(
         soul: ItemDatabaseSoul,
         droppedXp: Int?,
         soulItems: List<StringFormatObject>?
     ) {
-        val updatedItems = soulItems
-            .orEmpty()
-            .plus(soul.items)
+        val updatedItems = soulItems.orEmpty().plus(soul.items)
         val updatedSoul = soul.copy(
             exp = droppedXp ?: soul.exp,
             items = updatedItems,
@@ -142,7 +122,7 @@ internal class ForgeSoulEvents(
         }
     }
 
-    private suspend fun createSoulUnsafe(
+    private suspend fun insertSoulUnsafe(
         serverPlayer: OnlineKPlayer,
         droppedXp: Int?,
         soulItems: List<StringFormatObject>?,
@@ -178,15 +158,13 @@ internal class ForgeSoulEvents(
     }
 
     @Suppress("LongMethod")
-    private suspend fun createOrUpdateSoul(
+    private suspend fun saveSoul(
         serverPlayer: ServerPlayer,
         droppedXp: Int?,
         soulItems: List<StringFormatObject>?
     ) {
         mutex.withLock {
-            val location = serverPlayer
-                .asLocatable()
-                .getLocation()
+            val location = serverPlayer.asLocatable().getLocation()
 
             val existingSoul = soulRepository.loadSoulsNear(location, 1)
                 .getOrNull()
@@ -202,7 +180,7 @@ internal class ForgeSoulEvents(
                     soulItems = soulItems
                 )
             } else {
-                createSoulUnsafe(
+                insertSoulUnsafe(
                     location = location,
                     serverPlayer = serverPlayer.asOnlineMinecraftPlayer(),
                     droppedXp = droppedXp,
@@ -210,10 +188,19 @@ internal class ForgeSoulEvents(
                     dimension = serverPlayer.level().dimension()
                 )
             }
-            spawnSoulEffects(
-                location = location,
-                onlineMinecraftPlayer = serverPlayer.asOnlineMinecraftPlayer()
-            )
+            val onlineMinecraftPlayer = serverPlayer.asOnlineMinecraftPlayer()
+            withContext(dispatchers.Main) {
+                effectEmitter.spawnParticleForPlayer(
+                    location = location,
+                    player = onlineMinecraftPlayer,
+                    config = soulsConfig.particles.soulCreated,
+                )
+                effectEmitter.playSoundForPlayer(
+                    location = location,
+                    player = onlineMinecraftPlayer,
+                    sound = soulsConfig.sounds.soulDropped,
+                )
+            }
         }
     }
 
@@ -232,9 +219,7 @@ internal class ForgeSoulEvents(
     }
 
     private fun takeItems(event: LivingDropsEvent): List<StringFormatObject> {
-        val keepInventory = event.entity.level()
-            .gameRules
-            .getBoolean(GameRules.RULE_KEEPINVENTORY)
+        val keepInventory = event.entity.level().gameRules.getBoolean(GameRules.RULE_KEEPINVENTORY)
         return when {
             keepInventory -> emptyList()
             else -> {

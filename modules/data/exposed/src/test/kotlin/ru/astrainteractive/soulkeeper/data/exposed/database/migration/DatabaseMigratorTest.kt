@@ -44,10 +44,7 @@ internal class DatabaseMigratorTest {
     private fun createMigrator(database: Database): DatabaseMigrator {
         return DatabaseMigrator(
             database = database,
-            migrations = listOf(
-                DropBrokenCreatedAtMigration(database),
-                MakeCreatedAtNonNullMigration(database)
-            ),
+            migrations = listOf(DropBrokenCreatedAtMigration(database), MakeCreatedAtNonNullMigration(database)),
             latestDbVersion = 2
         )
     }

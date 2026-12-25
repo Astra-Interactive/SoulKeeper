@@ -24,10 +24,5 @@ class ForgeEventModule(
         ioScope = coreModule.ioScope
     )
 
-    val lifecycle = Lifecycle.Lambda(
-        onEnable = {
-        },
-        onDisable = {
-        }
-    )
+    val lifecycle = Lifecycle.Lambda(onEnable = {}, onDisable = {})
 }

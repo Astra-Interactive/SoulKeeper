@@ -70,11 +70,8 @@ class SoulsModule(
         soulSoundRenderer = soulSoundRenderer,
         soulArmorStandRenderer = armorStandRenderer,
         eventProvider = platformSoulsModule.eventProvider,
-        throttleExecutorFactory = { duration ->
-            ThrottleExecutor(
-                duration = duration,
-                clock = coreModule.clock
-            )
+        throttleExecutorFactory = SoulCallWorker.ThrottleExecutorFactory { duration ->
+            ThrottleExecutor(duration = duration, clock = coreModule.clock)
         },
     )
 
@@ -91,9 +88,7 @@ class SoulsModule(
                 dispatchers = coreModule.dispatchers,
                 soulsConfigKrate = coreModule.soulsConfigKrate
             ),
-            findNearestSoulUseCase = FindNearestSoulUseCase(
-                soulRepository = soulRepository,
-            ),
+            findNearestSoulUseCase = FindNearestSoulUseCase(soulRepository = soulRepository),
             soulRepository = soulRepository,
             platformServer = platformSoulsModule.platformServer,
             isDeadPlayerProvider = platformSoulsModule.isDeadPlayerProvider,

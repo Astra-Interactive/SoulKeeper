@@ -84,10 +84,7 @@ class PickUpSoulUseCaseTest {
             assertEquals(PickUpSoulResult.AllPickedUp, result)
             assertEquals(listOf(12), experienced.givenExperience)
             assertEquals(listOf(SoulId(7L)), soulRepository.deletedSoulIds)
-            assertEquals(
-                listOf(config.sounds.collectXp, config.sounds.soulDisappear),
-                effectEmitter.playedSounds
-            )
+            assertEquals(listOf(config.sounds.collectXp, config.sounds.soulDisappear), effectEmitter.playedSounds)
             assertEquals(listOf(config.particles.soulGone), effectEmitter.spawnedParticles)
         }
     }

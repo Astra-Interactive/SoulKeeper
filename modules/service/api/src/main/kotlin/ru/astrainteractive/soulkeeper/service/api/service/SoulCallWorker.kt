@@ -2,13 +2,11 @@
 
 package ru.astrainteractive.soulkeeper.service.api.service
 
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.filter
@@ -30,7 +28,6 @@ import ru.astrainteractive.klibs.mikro.core.logging.JUtiltLogger
 import ru.astrainteractive.klibs.mikro.core.logging.Logger
 import ru.astrainteractive.soulkeeper.core.plugin.model.SoulsConfig
 import ru.astrainteractive.soulkeeper.data.dao.soul.api.SoulRepository
-import ru.astrainteractive.soulkeeper.data.dao.soul.model.DatabaseSoul
 import ru.astrainteractive.soulkeeper.service.api.platform.api.EventProvider
 import ru.astrainteractive.soulkeeper.service.api.util.combineInstantly
 import java.util.UUID
@@ -45,9 +42,13 @@ internal class SoulCallWorker(
     private val soulSoundRenderer: SoulSoundRenderer,
     private val soulArmorStandRenderer: ArmorStandRenderer,
     private val eventProvider: EventProvider,
-    private val throttleExecutorFactory: (Duration) -> ThrottleExecutor,
+    private val throttleExecutorFactory: ThrottleExecutorFactory,
 ) : Logger by JUtiltLogger("SoulKeeper-SoulCallWorker"),
     Lifecycle {
+    fun interface ThrottleExecutorFactory {
+        operator fun invoke(duration: Duration): ThrottleExecutor
+    }
+
     private val scope = CoroutineFeature.IO.withTimings()
 
     private val playerRendererJobMap = mutableMapOf<UUID, Job>()
@@ -77,66 +78,53 @@ internal class SoulCallWorker(
             .collect()
     }
 
-    private fun getPlayerVisibleSoulsFlow(
-        scope: CoroutineScope,
-        player: OnlineKPlayer
-    ): Flow<List<DatabaseSoul>> {
-        return combineInstantly(
-            flow = distancedPlayerMoveEvent(player).shareIn(
-                scope,
-                SharingStarted.Eagerly,
-                1
-            ),
-            flow2 = soulRepository.soulsChangeFlow,
-            transform = { event, _ -> event }
-        ).filterNotNull().map { event ->
-            val location = event.player.getLocation()
-            soulRepository.loadSoulsNear(location, config.soulCallRadius)
-                .getOrNull()
-                .orEmpty()
-                .filter { soul -> soul.isAvailableTo(player.uuid) }
-        }
-    }
-
-    private fun startPlayerRendererJob(player: OnlineKPlayer) {
-        playerRendererJobMap[player.uuid]?.cancel()
-        playerRendererJobMap[player.uuid] = scope.launch {
-            val soundThrottleExecutor = throttleExecutorFactory.invoke(5.seconds)
-            val particleThrottleExecutor = throttleExecutorFactory.invoke(2.seconds)
-            combineInstantly(
-                flow = TickFlow(1.seconds),
-                flow2 = getPlayerVisibleSoulsFlow(this, player).shareIn(
-                    this,
-                    SharingStarted.Eagerly,
-                    1
-                ),
-                transform = { _, souls -> souls }
-            ).filterNotNull().onEach { souls ->
-                listOf(
-                    async { particleThrottleExecutor.execute { soulParticleRenderer.renderOnce(player, souls) } },
-                    async { soundThrottleExecutor.execute { soulSoundRenderer.renderOnce(player, souls) } },
-                    async { soulArmorStandRenderer.renderOnce(player, souls) }
-                ).awaitAll()
-            }.collect()
-        }
-    }
-
-    private fun startPlayerJoinEventJob() {
-        eventProvider.getPlayerJoinEvent()
-            .onEach { event -> startPlayerRendererJob(event.player) }
-            .launchIn(scope)
-    }
-
-    private fun startPlayerLeaveEventJob() {
+    override fun onEnable() {
+        super.onEnable()
         eventProvider.getPlayerLeaveEvent()
             .onEach { event -> playerRendererJobMap[event.player.uuid]?.cancelAndJoin() }
             .launchIn(scope)
-    }
-
-    override fun onEnable() {
-        super.onEnable()
-        startPlayerLeaveEventJob()
-        startPlayerJoinEventJob()
+        eventProvider.getPlayerJoinEvent()
+            .onEach { event ->
+                val player = event.player
+                playerRendererJobMap[player.uuid]?.cancel()
+                playerRendererJobMap[player.uuid] = scope.launch {
+                    val soundThrottleExecutor = throttleExecutorFactory.invoke(5.seconds)
+                    val particleThrottleExecutor = throttleExecutorFactory.invoke(2.seconds)
+                    val visibleSoulsFlow = combineInstantly(
+                        flow = distancedPlayerMoveEvent(player).shareIn(
+                            this,
+                            SharingStarted.Eagerly,
+                            1
+                        ),
+                        flow2 = soulRepository.soulsChangeFlow,
+                        transform = { moveEvent, _ -> moveEvent }
+                    ).filterNotNull().map { moveEvent ->
+                        val location = moveEvent.player.getLocation()
+                        soulRepository.loadSoulsNear(location, config.soulCallRadius)
+                            .getOrNull()
+                            .orEmpty()
+                            .filter { soul -> soul.isAvailableTo(player.uuid) }
+                    }
+                    combineInstantly(
+                        flow = TickFlow(1.seconds),
+                        flow2 = visibleSoulsFlow.shareIn(
+                            this,
+                            SharingStarted.Eagerly,
+                            1
+                        ),
+                        transform = { _, souls -> souls }
+                    ).filterNotNull().onEach { souls ->
+                        listOf(
+                            async {
+                                particleThrottleExecutor.execute { soulParticleRenderer.renderOnce(player, souls) }
+                            },
+                            async { soundThrottleExecutor.execute { soulSoundRenderer.renderOnce(player, souls) } },
+                            async { soulArmorStandRenderer.renderOnce(player, souls) }
+                        ).awaitAll()
+                    }.collect()
+                }
+            }
+            .launchIn(scope)
     }
 
     override fun onDisable() {

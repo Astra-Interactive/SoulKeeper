@@ -9,7 +9,6 @@ import org.bukkit.event.EventPriority
 import org.bukkit.event.entity.PlayerDeathEvent
 import ru.astrainteractive.astralibs.event.EventListener
 import ru.astrainteractive.astralibs.server.location.KLocation
-import ru.astrainteractive.astralibs.server.player.OnlineKPlayer
 import ru.astrainteractive.astralibs.server.util.asKLocation
 import ru.astrainteractive.astralibs.server.util.asOnlineMinecraftPlayer
 import ru.astrainteractive.klibs.kstorage.api.CachedKrate
@@ -38,18 +37,6 @@ internal class BukkitSoulEvents(
 ) : EventListener, Logger by JUtiltLogger("SoulKeeper-BukkitSoulEvents") {
     private val soulsConfig by soulsConfigKrate
 
-    private fun takeItems(event: PlayerDeathEvent): List<StringFormatObject> {
-        return when {
-            event.keepInventory -> emptyList()
-            else -> {
-                event.drops
-                    .map(ItemStackSerializer::encodeToString)
-                    .map(::StringFormatObject)
-                    .also { event.drops.clear() }
-            }
-        }
-    }
-
     private fun resolveSoulLocation(event: PlayerDeathEvent): KLocation {
         return when {
             event.player.location.world.environment == World.Environment.THE_END -> {
@@ -64,8 +51,18 @@ internal class BukkitSoulEvents(
         }.asKLocation()
     }
 
-    private fun takeDroppedXp(event: PlayerDeathEvent): Int {
-        return when {
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGH)
+    fun playerDeathEvent(event: PlayerDeathEvent) {
+        val soulItems = when {
+            event.keepInventory -> emptyList()
+            else -> {
+                event.drops
+                    .map(ItemStackSerializer::encodeToString)
+                    .map(::StringFormatObject)
+                    .also { event.drops.clear() }
+            }
+        }
+        val soulExp = when {
             event.keepLevel -> 0
 
             else -> {
@@ -74,25 +71,6 @@ internal class BukkitSoulEvents(
                 exp
             }
         }
-    }
-
-    private fun playEffects(soul: DefaultSoul, player: OnlineKPlayer) {
-        effectEmitter.spawnParticleForPlayer(
-            location = soul.location,
-            player = player,
-            config = soulsConfig.particles.soulCreated
-        )
-        effectEmitter.playSoundForPlayer(
-            location = soul.location,
-            player = player,
-            sound = soulsConfig.sounds.soulDropped
-        )
-    }
-
-    @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGH)
-    fun playerDeathEvent(event: PlayerDeathEvent) {
-        val soulItems = takeItems(event)
-        val soulExp = takeDroppedXp(event)
 
         if (soulItems.isEmpty() && soulExp <= 0) return
 
@@ -115,6 +93,16 @@ internal class BukkitSoulEvents(
         }
         ioScope.launch { soulRepository.insertSoul(soul) }
         info { "#playerDeathEvent soul: $soul" }
-        playEffects(soul, event.player.asOnlineMinecraftPlayer())
+        val player = event.player.asOnlineMinecraftPlayer()
+        effectEmitter.spawnParticleForPlayer(
+            location = soul.location,
+            player = player,
+            config = soulsConfig.particles.soulCreated
+        )
+        effectEmitter.playSoundForPlayer(
+            location = soul.location,
+            player = player,
+            sound = soulsConfig.sounds.soulDropped
+        )
     }
 }

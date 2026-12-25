@@ -34,11 +34,7 @@ internal class PickUpWorker(
             }
     }
 
-    private suspend fun doWorkInternal() {
-        mutex.withLock { processPickupSoulEvents() }
-    }
-
     override suspend fun execute() {
-        supervisorScope { launch { doWorkInternal() } }
+        supervisorScope { launch { mutex.withLock { processPickupSoulEvents() } } }
     }
 }

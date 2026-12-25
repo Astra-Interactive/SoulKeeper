@@ -18,9 +18,7 @@ object NeoForgeEventProvider : EventProvider {
     override fun getPlayerMoveEvent(): Flow<SharedPlayerMoveEvent> {
         return flowEvent<PlayerTickEvent.Post>()
             .mapNotNull { event ->
-                val serverPlayer = event.entity
-                    .tryCast<ServerPlayer>()
-                    ?: return@mapNotNull null
+                val serverPlayer = event.entity.tryCast<ServerPlayer>() ?: return@mapNotNull null
                 SharedPlayerMoveEvent(
                     player = serverPlayer.asOnlineMinecraftPlayer(),
                     to = serverPlayer.asLocatable().getLocation()
@@ -31,9 +29,7 @@ object NeoForgeEventProvider : EventProvider {
     override fun getPlayerJoinEvent(): Flow<SharedPlayerJoinEvent> {
         return flowEvent<PlayerEvent.PlayerLoggedInEvent>()
             .mapNotNull { evt ->
-                val serverPlayer = evt.entity
-                    .tryCast<ServerPlayer>()
-                    ?: return@mapNotNull null
+                val serverPlayer = evt.entity.tryCast<ServerPlayer>() ?: return@mapNotNull null
                 SharedPlayerJoinEvent(serverPlayer.asOnlineMinecraftPlayer())
             }
     }
@@ -41,9 +37,7 @@ object NeoForgeEventProvider : EventProvider {
     override fun getPlayerLeaveEvent(): Flow<SharedPlayerLeaveEvent> {
         return flowEvent<PlayerEvent.PlayerLoggedOutEvent>()
             .mapNotNull { evt ->
-                val serverPlayer = evt.entity
-                    .tryCast<ServerPlayer>()
-                    ?: return@mapNotNull null
+                val serverPlayer = evt.entity.tryCast<ServerPlayer>() ?: return@mapNotNull null
                 SharedPlayerLeaveEvent(serverPlayer.asOnlineMinecraftPlayer())
             }
     }

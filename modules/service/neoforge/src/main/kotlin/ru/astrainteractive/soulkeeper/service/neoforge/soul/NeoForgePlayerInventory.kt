@@ -20,17 +20,6 @@ internal class NeoForgePlayerInventory(
 ) : PlayerInventory,
     Logger by JUtiltLogger("SoulKeeper-NeoForgePlayerInventory") {
 
-    private fun decode(items: List<StringFormatObject>): List<ItemStack> {
-        return items
-            .map(StringFormatObject::raw)
-            .map(ItemStackSerializer::decodeFromString)
-            .mapNotNull { itemStackResult ->
-                itemStackResult
-                    .onFailure { throwable -> error(throwable) { "Failed to deserialize item stack" } }
-                    .getOrNull()
-            }
-    }
-
     override fun canPickUpItems(player: OnlineKPlayer): Boolean {
         val serverPlayer = MinecraftUtil.getOnlinePlayer(player.uuid) ?: return false
         if (serverPlayer.abilities.instabuild) return false
@@ -39,12 +28,16 @@ internal class NeoForgePlayerInventory(
     }
 
     override fun addItems(player: OnlineKPlayer, items: List<StringFormatObject>): AddItemsResult {
-        val itemStacks = decode(items)
+        val itemStacks = items
+            .map(StringFormatObject::raw)
+            .map(ItemStackSerializer::decodeFromString)
+            .mapNotNull { itemStackResult ->
+                itemStackResult
+                    .onFailure { t -> error(t) { "Failed to deserialize item stack" } }
+                    .getOrNull()
+            }
         val requestedAmount = itemStacks.sumOf(ItemStack::getCount)
-        val leftovers = player.addItems(
-            items = itemStacks,
-            isDead = isDeadPlayerProvider::isDead
-        )
+        val leftovers = player.addItems(items = itemStacks, isDead = isDeadPlayerProvider::isDead)
         return AddItemsResult(
             leftovers = leftovers
                 .map(ItemStackSerializer::encodeToString)

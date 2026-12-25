@@ -51,10 +51,7 @@ internal class RootModule(plugin: LifecyclePlugin) {
 
     private val commandModule = CommandModule(
         coreModule = coreModule,
-        commandRegistrarContext = PaperCommandRegistrarContext(
-            mainScope = coreModule.unconfinedScope,
-            plugin = plugin
-        ),
+        commandRegistrarContext = PaperCommandRegistrarContext(mainScope = coreModule.unconfinedScope, plugin = plugin),
         soulRepository = soulsDaoModule.soulRepository,
         soulsModule = soulsModule,
         lifecyclePlugin = plugin,

@@ -4,6 +4,6 @@ interface Experienced {
     fun giveExperience(experience: Int)
 
     fun interface Resolver<T> {
-        fun create(owner: T): Experienced
+        fun resolve(owner: T): Experienced
     }
 }

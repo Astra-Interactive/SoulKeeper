@@ -14,7 +14,7 @@ class ForgeExperienced(
     }
 
     object OnlineMinecraftPlayerResolver : Experienced.Resolver<OnlineKPlayer> {
-        override fun create(owner: OnlineKPlayer): Experienced {
+        override fun resolve(owner: OnlineKPlayer): Experienced {
             return ForgeExperienced(owner)
         }
     }

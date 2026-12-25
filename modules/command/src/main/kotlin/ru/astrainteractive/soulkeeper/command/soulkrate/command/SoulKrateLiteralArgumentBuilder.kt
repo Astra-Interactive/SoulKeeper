@@ -34,7 +34,7 @@ internal class SoulKrateLiteralArgumentBuilder(
 
     private val instantArgumentType = LongArgumentType.longArg()
 
-    fun create(): LiteralArgumentBuilder<*> {
+    fun build(): LiteralArgumentBuilder<*> {
         return with(multiplatformCommand) {
             command("soulkrate") {
                 argument(
@@ -52,7 +52,7 @@ internal class SoulKrateLiteralArgumentBuilder(
                             runs(commandExceptionHandler::onFailure) { ctx ->
                                 ctx.requirePermission(PluginPermission.LoadSouls)
                                 val player = ctx.requirePlayer()
-                                val instant = ctx.requireArgument(instantArg).let(Instant::fromEpochSeconds)
+                                val instant = Instant.fromEpochSeconds(ctx.requireArgument(instantArg))
                                 val index = ctx.requireArgument(indexArg)
                                 val uuid = ctx.requireArgument(uuidArg, UuidArgumentConverter)
                                 ioScope.launch {
@@ -67,10 +67,7 @@ internal class SoulKrateLiteralArgumentBuilder(
                                         player.sendMessage(translation.soul.notFound)
                                         return@launch
                                     }
-                                    playerInventory.addItems(
-                                        player = player,
-                                        items = soul.items
-                                    )
+                                    playerInventory.addItems(player = player, items = soul.items)
                                 }
                             }
                         }

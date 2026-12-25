@@ -16,7 +16,7 @@ import ru.astrainteractive.soulkeeper.core.plugin.model.SoulsConfig
 object BukkitEffectEmitter : EffectEmitter {
     private fun SoulsConfig.Sounds.SoundConfig.toKyoriSound(): Sound {
         return Sound.sound(
-            Key.key(this.id),
+            Key.key(id.value),
             Sound.Source.AMBIENT,
             volume,
             pitch,
@@ -40,11 +40,8 @@ object BukkitEffectEmitter : EffectEmitter {
 
     @Suppress("MagicNumber")
     private fun SoulsConfig.Particles.Particle.toBuilder(location: Location): ParticleBuilder {
-        val particle = runCatching { Particle.valueOf(key) }
-            .getOrNull()
-            ?: Particle.DUST
-        val localDustOptions = dustOptions
-            ?.takeIf { particle == Particle.DUST }
+        val particle = runCatching { Particle.valueOf(key) }.getOrNull() ?: Particle.DUST
+        val localDustOptions = dustOptions?.takeIf { particle == Particle.DUST }
 
         return ParticleBuilder(particle)
             .count(count)
@@ -56,12 +53,7 @@ object BukkitEffectEmitter : EffectEmitter {
             )
             .apply {
                 if (localDustOptions == null) return@apply
-                data(
-                    Particle.DustOptions(
-                        Color.fromRGB(localDustOptions.color),
-                        localDustOptions.size
-                    )
-                )
+                data(Particle.DustOptions(Color.fromRGB(localDustOptions.color), localDustOptions.size))
             }
     }
 

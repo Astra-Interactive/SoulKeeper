@@ -14,7 +14,8 @@ internal class KrateFolderMigration(
     override suspend fun migrate() {
         if (kratesFolder.exists()) return
         if (!kratesFolder.exists()) kratesFolder.mkdirs()
-        dataFolder.listFiles().orEmpty()
+        dataFolder.listFiles()
+            .orEmpty()
             .filter(File::isDirectory)
             .filter { file ->
                 val uuidOrNull = runCatching {
@@ -26,10 +27,7 @@ internal class KrateFolderMigration(
                 uuidOrNull != null
             }
             .onEach { file ->
-                Files.move(
-                    file.toPath(),
-                    kratesFolder.resolve(file.name).toPath()
-                )
+                Files.move(file.toPath(), kratesFolder.resolve(file.name).toPath())
             }
     }
 }
