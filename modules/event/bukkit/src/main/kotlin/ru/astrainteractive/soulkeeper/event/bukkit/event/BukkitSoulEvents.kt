@@ -7,6 +7,7 @@ import org.bukkit.World
 import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority
 import org.bukkit.event.entity.PlayerDeathEvent
+import org.bukkit.inventory.ItemStack
 import ru.astrainteractive.astralibs.event.EventListener
 import ru.astrainteractive.astralibs.server.location.KLocation
 import ru.astrainteractive.astralibs.server.util.asKLocation
@@ -51,16 +52,28 @@ internal class BukkitSoulEvents(
         }.asKLocation()
     }
 
+    private fun encodeDrops(event: PlayerDeathEvent): List<StringFormatObject> {
+        val failedDrops = mutableListOf<ItemStack>()
+        val encoded = buildList {
+            event.drops.forEach { itemStack ->
+                ItemStackSerializer.encodeToString(itemStack)
+                    .onSuccess { raw -> add(StringFormatObject(raw)) }
+                    .onFailure { t ->
+                        error(t) { "Failed to serialize item stack" }
+                        failedDrops.add(itemStack)
+                    }
+            }
+        }
+        event.drops.clear()
+        event.drops.addAll(failedDrops)
+        return encoded
+    }
+
     @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGH)
     fun playerDeathEvent(event: PlayerDeathEvent) {
         val soulItems = when {
             event.keepInventory -> emptyList()
-            else -> {
-                event.drops
-                    .map(ItemStackSerializer::encodeToString)
-                    .map(::StringFormatObject)
-                    .also { event.drops.clear() }
-            }
+            else -> encodeDrops(event)
         }
         val soulExp = when {
             event.keepLevel -> 0
