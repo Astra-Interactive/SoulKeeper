@@ -11,6 +11,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import ru.astrainteractive.astralibs.server.location.KLocation
 import ru.astrainteractive.astralibs.server.player.OnlineKPlayer
+import ru.astrainteractive.astralibs.testing.player.FakeOnlineKPlayer
 import ru.astrainteractive.klibs.kstorage.api.asCachedKrate
 import ru.astrainteractive.klibs.kstorage.api.impl.DefaultMutableKrate
 import ru.astrainteractive.soulkeeper.core.platform.api.Experienced
@@ -21,7 +22,6 @@ import ru.astrainteractive.soulkeeper.data.dao.soul.fake.FakeSoulRepository
 import ru.astrainteractive.soulkeeper.data.dao.soul.model.ItemDatabaseSoul
 import ru.astrainteractive.soulkeeper.data.dao.soul.model.SoulId
 import ru.astrainteractive.soulkeeper.data.dao.soul.model.StringFormatObject
-import ru.astrainteractive.soulkeeper.service.api.soul.fake.FakeOnlineKPlayer
 import ru.astrainteractive.soulkeeper.service.api.soul.fake.FakePlayerInventory
 import ru.astrainteractive.soulkeeper.service.api.soul.model.PickUpSoulResult
 import java.util.UUID
@@ -43,7 +43,7 @@ class PickUpSoulUseCaseTest {
     private val location = KLocation(x = 0.0, y = 64.0, z = 0.0, worldName = "world")
     private val player = FakeOnlineKPlayer(
         uuid = UUID.fromString("0f8fad5b-d9cb-469f-a165-70867728950e"),
-        location = location
+        initialLocation = location
     )
     private val useCase = PickUpSoulUseCase(
         soulRepository = soulRepository,

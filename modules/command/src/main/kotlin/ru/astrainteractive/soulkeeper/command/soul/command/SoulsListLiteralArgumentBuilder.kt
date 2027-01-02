@@ -4,7 +4,6 @@ import com.mojang.brigadier.arguments.IntegerArgumentType
 import com.mojang.brigadier.arguments.LongArgumentType
 import com.mojang.brigadier.builder.LiteralArgumentBuilder
 import ru.astrainteractive.astralibs.command.api.brigadier.command.MultiplatformCommand
-import ru.astrainteractive.soulkeeper.command.api.CommandExceptionHandler
 import ru.astrainteractive.soulkeeper.command.soul.api.SoulsCommand
 import ru.astrainteractive.soulkeeper.core.plugin.model.PluginPermission
 import ru.astrainteractive.soulkeeper.data.dao.soul.model.SoulId
@@ -12,7 +11,6 @@ import ru.astrainteractive.soulkeeper.data.dao.soul.model.SoulId
 internal class SoulsListLiteralArgumentBuilder(
     private val multiplatformCommand: MultiplatformCommand,
     private val soulsCommandExecutor: SoulsCommandExecutor,
-    private val commandExceptionHandler: CommandExceptionHandler,
 ) {
     fun build(): LiteralArgumentBuilder<*> {
         return with(multiplatformCommand) {
@@ -22,7 +20,7 @@ internal class SoulsListLiteralArgumentBuilder(
                         "page",
                         IntegerArgumentType.integer(0)
                     ) { pageArg ->
-                        runs(commandExceptionHandler::onFailure) { ctx ->
+                        runs { ctx ->
                             val page = ctx.requireArgument(pageArg)
                             soulsCommandExecutor.execute(
                                 SoulsCommand.Intent.List(sender = ctx.getSender(), page = page)
@@ -35,7 +33,7 @@ internal class SoulsListLiteralArgumentBuilder(
                         "soul_id",
                         LongArgumentType.longArg(0)
                     ) { idArg ->
-                        runs(commandExceptionHandler::onFailure) { ctx ->
+                        runs { ctx ->
                             soulsCommandExecutor.execute(
                                 SoulsCommand.Intent.Free(
                                     sender = ctx.getSender(),
@@ -50,7 +48,7 @@ internal class SoulsListLiteralArgumentBuilder(
                         "soul_id",
                         LongArgumentType.longArg(0)
                     ) { idArg ->
-                        runs(commandExceptionHandler::onFailure) { ctx ->
+                        runs { ctx ->
                             ctx.requirePermission(PluginPermission.TeleportToSouls)
                             soulsCommandExecutor.execute(
                                 SoulsCommand.Intent.TeleportToSoul(
@@ -61,7 +59,7 @@ internal class SoulsListLiteralArgumentBuilder(
                         }
                     }
                 }
-                runs(commandExceptionHandler::onFailure) { ctx ->
+                runs { ctx ->
                     soulsCommandExecutor.execute(SoulsCommand.Intent.List(sender = ctx.getSender(), page = 0))
                 }
             }

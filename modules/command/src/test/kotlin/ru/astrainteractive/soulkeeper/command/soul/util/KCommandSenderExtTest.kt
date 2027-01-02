@@ -5,8 +5,8 @@ package ru.astrainteractive.soulkeeper.command.soul.util
 import ru.astrainteractive.astralibs.command.api.brigadier.sender.KPlayerKCommandSender
 import ru.astrainteractive.astralibs.server.location.KLocation
 import ru.astrainteractive.astralibs.server.permission.Permission
-import ru.astrainteractive.soulkeeper.command.soul.fake.FakeConsoleKCommandSender
-import ru.astrainteractive.soulkeeper.command.soul.fake.FakeOnlineKPlayer
+import ru.astrainteractive.astralibs.testing.command.RecordingConsoleKCommandSender
+import ru.astrainteractive.astralibs.testing.player.FakeOnlineKPlayer
 import ru.astrainteractive.soulkeeper.core.plugin.model.PluginPermission
 import ru.astrainteractive.soulkeeper.data.dao.soul.model.DatabaseSoul
 import ru.astrainteractive.soulkeeper.data.dao.soul.model.SoulId
@@ -36,7 +36,12 @@ class KCommandSenderExtTest {
     )
 
     private fun player(uuid: UUID, permissions: Set<Permission> = emptySet()): KPlayerKCommandSender {
-        return KPlayerKCommandSender(FakeOnlineKPlayer(uuid, permissions))
+        val granted = permissions.map(Permission::value).toSet()
+        return KPlayerKCommandSender(FakeOnlineKPlayer(uuid = uuid, grantedPermissions = granted))
+    }
+
+    private fun console(permissions: Set<Permission> = emptySet()): RecordingConsoleKCommandSender {
+        return RecordingConsoleKCommandSender(grantedPermissions = permissions.map(Permission::value).toSet())
     }
 
     @Test
@@ -56,12 +61,12 @@ class KCommandSenderExtTest {
 
     @Test
     fun GIVEN_console_with_free_all_permission_WHEN_freeing_soul_THEN_allowed() {
-        assertTrue(FakeConsoleKCommandSender(setOf(PluginPermission.FreeAllSouls)).canFreeSoul(soul))
+        assertTrue(console(setOf(PluginPermission.FreeAllSouls)).canFreeSoul(soul))
     }
 
     @Test
     fun GIVEN_console_without_permission_WHEN_freeing_soul_THEN_denied() {
-        assertFalse(FakeConsoleKCommandSender(emptySet()).canFreeSoul(soul))
+        assertFalse(console().canFreeSoul(soul))
     }
 
     @Test

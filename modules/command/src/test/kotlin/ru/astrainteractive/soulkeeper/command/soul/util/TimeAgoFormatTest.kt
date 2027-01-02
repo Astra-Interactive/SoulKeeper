@@ -2,7 +2,7 @@
 
 package ru.astrainteractive.soulkeeper.command.soul.util
 
-import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
+import ru.astrainteractive.astralibs.localization.component.toPlainText
 import ru.astrainteractive.soulkeeper.command.soul.model.TimeAgo
 import ru.astrainteractive.soulkeeper.core.plugin.model.PluginTranslation
 import java.util.Locale
@@ -17,8 +17,7 @@ class TimeAgoFormatTest {
     private val translation = PluginTranslation()
 
     private fun plain(elapsed: TimeAgo): String {
-        val component = selectTimeAgoComponent(translation, elapsed).toComponent(Locale.US)
-        return PlainTextComponentSerializer.plainText().serialize(component)
+        return selectTimeAgoComponent(translation, elapsed).toPlainText(Locale.US)
     }
 
     @Test

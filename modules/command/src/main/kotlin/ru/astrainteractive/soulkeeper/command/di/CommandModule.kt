@@ -1,14 +1,16 @@
 package ru.astrainteractive.soulkeeper.command.di
 
+import ru.astrainteractive.astralibs.command.api.exception.DefaultCommandExceptionHandler
 import ru.astrainteractive.astralibs.command.api.registrar.CommandRegistrarContext
 import ru.astrainteractive.astralibs.command.api.registrar.registerWhenReady
+import ru.astrainteractive.astralibs.command.api.reload.reloadCommand
 import ru.astrainteractive.astralibs.lifecycle.Lifecycle
-import ru.astrainteractive.soulkeeper.command.api.CommandExceptionHandler
-import ru.astrainteractive.soulkeeper.command.reload.command.SoulsReloadLiteralArgumentBuilder
+import ru.astrainteractive.klibs.mikro.core.logging.JUtiltLogger
 import ru.astrainteractive.soulkeeper.command.soul.command.SoulsCommandExecutor
 import ru.astrainteractive.soulkeeper.command.soul.command.SoulsListLiteralArgumentBuilder
 import ru.astrainteractive.soulkeeper.command.soulkrate.command.SoulKrateLiteralArgumentBuilder
 import ru.astrainteractive.soulkeeper.core.di.CoreModule
+import ru.astrainteractive.soulkeeper.core.plugin.model.PluginPermission
 import ru.astrainteractive.soulkeeper.data.dao.soul.api.SoulRepository
 import ru.astrainteractive.soulkeeper.service.api.di.SoulsModule
 
@@ -19,15 +21,18 @@ class CommandModule(
     commandRegistrarContext: CommandRegistrarContext,
     lifecyclePlugin: Lifecycle
 ) {
-    private val commandExceptionHandler = CommandExceptionHandler(
+    private val commandExceptionHandler = DefaultCommandExceptionHandler(
         multiplatformCommand = coreModule.multiplatformCommand,
-        translationKrate = coreModule.translation
+        messagesProvider = { coreModule.translation.cachedValue.commandError },
+        logger = JUtiltLogger("SoulKeeper-CommandExceptionHandler")
     )
+
+    private val multiplatformCommand = coreModule.multiplatformCommand
+        .withFailureHandler(commandExceptionHandler::onFailure)
 
     private val nodes = listOf(
         SoulsListLiteralArgumentBuilder(
-            multiplatformCommand = coreModule.multiplatformCommand,
-            commandExceptionHandler = commandExceptionHandler,
+            multiplatformCommand = multiplatformCommand,
             soulsCommandExecutor = SoulsCommandExecutor(
                 ioScope = coreModule.ioScope,
                 soulRepository = soulRepository,
@@ -37,20 +42,19 @@ class CommandModule(
             ),
         ).build(),
         SoulKrateLiteralArgumentBuilder(
-            multiplatformCommand = coreModule.multiplatformCommand,
+            multiplatformCommand = multiplatformCommand,
             stringFormat = coreModule.yamlFormat,
             dataFolder = coreModule.dataFolder,
             ioScope = coreModule.ioScope,
             playerInventory = soulsModule.playerInventory,
             translationKrate = coreModule.translation,
-            commandExceptionHandler = commandExceptionHandler,
         ).build(),
-        SoulsReloadLiteralArgumentBuilder(
-            lifecyclePlugin = lifecyclePlugin,
-            translationKrate = coreModule.translation,
-            multiplatformCommand = coreModule.multiplatformCommand,
-            commandExceptionHandler = commandExceptionHandler,
-        ).build()
+        multiplatformCommand.reloadCommand(
+            alias = "skreload",
+            permission = PluginPermission.Reload,
+            lifecycle = lifecyclePlugin,
+            messagesProvider = { coreModule.translation.cachedValue.reload }
+        )
     )
 
     val lifecycle = Lifecycle.Lambda(

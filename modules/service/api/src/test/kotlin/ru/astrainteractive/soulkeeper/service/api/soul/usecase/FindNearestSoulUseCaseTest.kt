@@ -5,10 +5,10 @@ package ru.astrainteractive.soulkeeper.service.api.soul.usecase
 import kotlinx.coroutines.test.TestResult
 import kotlinx.coroutines.test.runTest
 import ru.astrainteractive.astralibs.server.location.KLocation
+import ru.astrainteractive.astralibs.testing.player.FakeOnlineKPlayer
 import ru.astrainteractive.soulkeeper.data.dao.soul.fake.FakeSoulRepository
 import ru.astrainteractive.soulkeeper.data.dao.soul.model.DatabaseSoul
 import ru.astrainteractive.soulkeeper.data.dao.soul.model.SoulId
-import ru.astrainteractive.soulkeeper.service.api.soul.fake.FakeOnlineKPlayer
 import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -19,7 +19,7 @@ class FindNearestSoulUseCaseTest {
     private val location = KLocation(x = 0.0, y = 64.0, z = 0.0, worldName = "world")
     private val player = FakeOnlineKPlayer(
         uuid = UUID.fromString("0f8fad5b-d9cb-469f-a165-70867728950e"),
-        location = location
+        initialLocation = location
     )
     private val stranger = UUID.fromString("7c9e6679-7425-40de-944b-e07fc1f90ae7")
     private val soulRepository = FakeSoulRepository()

@@ -23,6 +23,7 @@ dependencies {
     implementation(projects.modules.data.dao)
     implementation(projects.modules.service.api)
 
+    testImplementation(libs.minecraft.astralibs.test.fixtures)
     testImplementation(libs.minecraft.brigadier)
     testImplementation(libs.minecraft.kyori.gson)
     testImplementation(libs.minecraft.kyori.legacy)
