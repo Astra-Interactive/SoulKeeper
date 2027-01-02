@@ -24,7 +24,7 @@ repositories {
             maven("https://reposilite.astrainteractive.ru/releases")
         }
         filter {
-            includeGroupAndSubgroups("ru.astrainteractive")
+            includeGroup("ru.astrainteractive.astralibs")
         }
     }
     mavenLocal()
