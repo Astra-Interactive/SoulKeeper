@@ -1,17 +1,19 @@
 pluginManagement {
     repositories {
         mavenLocal()
-        maven("https://maven.neoforged.net/releases")
-        maven("https://maven.creeperhost.net/")
-        maven("https://maven.minecraftforge.net")
-        maven("https://files.minecraftforge.net/maven")
-        maven("https://plugins.gradle.org/m2/")
-        maven("https://jitpack.io")
         gradlePluginPortal()
         mavenCentral()
         maven("https://reposilite.astrainteractive.ru/releases") {
             content { includeGroupAndSubgroups("ru.astrainteractive") }
         }
+        maven("https://maven.neoforged.net/releases") {
+            content { includeGroupAndSubgroups("net.neoforged") }
+        }
+        maven("https://maven.creeperhost.net/")
+        maven("https://maven.minecraftforge.net")
+        maven("https://files.minecraftforge.net/maven")
+        maven("https://plugins.gradle.org/m2/")
+        maven("https://jitpack.io")
         google()
     }
 }

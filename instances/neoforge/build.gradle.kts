@@ -19,8 +19,13 @@ linter {
 
 repositories {
     mavenCentral()
-    maven("https://reposilite.astrainteractive.ru/releases") {
-        content { includeGroupAndSubgroups("ru.astrainteractive") }
+    exclusiveContent {
+        forRepository {
+            maven("https://reposilite.astrainteractive.ru/releases")
+        }
+        filter {
+            includeGroupAndSubgroups("ru.astrainteractive")
+        }
     }
     mavenLocal()
 }
