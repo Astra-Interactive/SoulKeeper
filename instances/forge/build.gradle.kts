@@ -26,6 +26,7 @@ repositories {
         content { includeGroupAndSubgroups("ru.astrainteractive") }
     }
     mavenLocal()
+    maven("https://maven.creeperhost.net/")
     maven(fg.forgeMaven)
     maven(fg.minecraftLibsMaven)
 }

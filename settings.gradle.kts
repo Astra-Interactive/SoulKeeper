@@ -2,6 +2,7 @@ pluginManagement {
     repositories {
         mavenLocal()
         maven("https://maven.neoforged.net/releases")
+        maven("https://maven.creeperhost.net/")
         maven("https://maven.minecraftforge.net")
         maven("https://files.minecraftforge.net/maven")
         maven("https://plugins.gradle.org/m2/")
@@ -29,11 +30,8 @@ dependencyResolutionManagement {
         maven("https://reposilite.astrainteractive.ru/releases") {
             content { includeGroupAndSubgroups("ru.astrainteractive") }
         }
-        maven("https://maven.minecraftforge.net/")
-        maven("https://files.minecraftforge.net/maven")
         maven("https://repo.extendedclip.com/content/repositories/placeholderapi/")
         maven("https://hub.spigotmc.org/nexus/content/repositories/snapshots/")
-        maven("https://papermc.io/repo/repository/maven-public/")
         maven("https://repo.papermc.io/repository/maven-public/")
         maven("https://repo.codemc.io/repository/maven-releases")
         maven("https://repo.glaremasters.me/repository/towny/")
@@ -47,6 +45,9 @@ dependencyResolutionManagement {
         maven("https://repo1.maven.org/maven2/")
         maven("https://maven.playpro.com")
         maven("https://jitpack.io")
+        maven("https://maven.creeperhost.net/")
+        maven("https://maven.minecraftforge.net/")
+        maven("https://files.minecraftforge.net/maven")
     }
 }
 
