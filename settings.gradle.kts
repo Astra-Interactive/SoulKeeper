@@ -8,6 +8,9 @@ pluginManagement {
         maven("https://jitpack.io")
         gradlePluginPortal()
         mavenCentral()
+        maven("https://reposilite.astrainteractive.ru/releases") {
+            content { includeGroupAndSubgroups("ru.astrainteractive") }
+        }
         google()
     }
 }
@@ -23,6 +26,9 @@ dependencyResolutionManagement {
         mavenLocal()
         gradlePluginPortal()
         mavenCentral()
+        maven("https://reposilite.astrainteractive.ru/releases") {
+            content { includeGroupAndSubgroups("ru.astrainteractive") }
+        }
         maven("https://maven.minecraftforge.net/")
         maven("https://files.minecraftforge.net/maven")
         maven("https://repo.extendedclip.com/content/repositories/placeholderapi/")
