@@ -3,13 +3,13 @@
 package ru.astrainteractive.soulkeeper.service.forge.soul
 
 import net.minecraft.world.item.ItemStack
+import ru.astrainteractive.astralibs.serialization.MinecraftItemStackSerializer
 import ru.astrainteractive.astralibs.server.player.OnlineKPlayer
 import ru.astrainteractive.astralibs.server.util.MinecraftUtil
 import ru.astrainteractive.astralibs.server.util.getOnlinePlayer
 import ru.astrainteractive.klibs.mikro.core.logging.JUtiltLogger
 import ru.astrainteractive.klibs.mikro.core.logging.Logger
 import ru.astrainteractive.soulkeeper.core.platform.api.IsDeadPlayerProvider
-import ru.astrainteractive.soulkeeper.core.serialization.ItemStackSerializer
 import ru.astrainteractive.soulkeeper.data.dao.soul.model.StringFormatObject
 import ru.astrainteractive.soulkeeper.service.api.soul.api.PlayerInventory
 import ru.astrainteractive.soulkeeper.service.api.soul.model.AddItemsResult
@@ -30,7 +30,7 @@ internal class ForgePlayerInventory(
     override fun addItems(player: OnlineKPlayer, items: List<StringFormatObject>): AddItemsResult {
         val itemStacks = items
             .map(StringFormatObject::raw)
-            .map(ItemStackSerializer::decodeFromString)
+            .map(MinecraftItemStackSerializer::decodeFromString)
             .mapNotNull { itemStackResult ->
                 itemStackResult
                     .onFailure { t -> error(t) { "Failed to deserialize item stack" } }
@@ -40,7 +40,11 @@ internal class ForgePlayerInventory(
         val leftovers = player.addItems(items = itemStacks, isDead = isDeadPlayerProvider::isDead)
         return AddItemsResult(
             leftovers = leftovers
-                .map(ItemStackSerializer::encodeToString)
+                .mapNotNull { itemStack ->
+                    MinecraftItemStackSerializer.encodeToString(itemStack)
+                        .onFailure { t -> error(t) { "Failed to serialize leftover item stack" } }
+                        .getOrNull()
+                }
                 .map(::StringFormatObject),
             isAnyItemAdded = leftovers.sumOf(ItemStack::getCount) < requestedAmount
         )

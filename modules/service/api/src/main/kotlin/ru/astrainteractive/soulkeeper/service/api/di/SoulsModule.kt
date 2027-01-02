@@ -1,6 +1,7 @@
 package ru.astrainteractive.soulkeeper.service.api.di
 
 import ru.astrainteractive.astralibs.lifecycle.Lifecycle
+import ru.astrainteractive.astralibs.lifecycle.asLifecycle
 import ru.astrainteractive.astralibs.service.IntervalService
 import ru.astrainteractive.klibs.mikro.core.logging.JUtiltLogger
 import ru.astrainteractive.soulkeeper.core.di.CoreModule
@@ -95,20 +96,12 @@ class SoulsModule(
         )
     )
 
-    val lifecycle: Lifecycle = Lifecycle.Lambda(
-        onEnable = {
-            soulCallWorker.onEnable()
-            pickUpSoulService.onEnable()
-            deleteSoulService.onEnable()
-            freeSoulService.onEnable()
-        },
-        onDisable = {
-            soulCallWorker.onDisable()
-            pickUpSoulService.onDisable()
-            deleteSoulService.onDisable()
-            freeSoulService.onDisable()
-        }
-    )
+    val lifecycle: Lifecycle = listOf(
+        soulCallWorker,
+        pickUpSoulService,
+        deleteSoulService,
+        freeSoulService
+    ).asLifecycle(logger = JUtiltLogger("SoulKeeper-SoulsModule"))
 
     companion object {
         private val SOUL_CLEANUP_INTERVAL = 60.seconds

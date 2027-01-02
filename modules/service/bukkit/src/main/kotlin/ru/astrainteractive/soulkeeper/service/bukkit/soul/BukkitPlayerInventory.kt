@@ -35,7 +35,11 @@ internal class BukkitPlayerInventory :
         val leftovers = bukkitPlayer.inventory.addItem(*itemStacks.toTypedArray()).values.toList()
         return AddItemsResult(
             leftovers = leftovers
-                .map(ItemStackSerializer::encodeToString)
+                .mapNotNull { itemStack ->
+                    ItemStackSerializer.encodeToString(itemStack)
+                        .onFailure { t -> error(t) { "Failed to serialize leftover item stack" } }
+                        .getOrNull()
+                }
                 .map(::StringFormatObject),
             isAnyItemAdded = leftovers.sumOf(ItemStack::getAmount) < requestedAmount
         )

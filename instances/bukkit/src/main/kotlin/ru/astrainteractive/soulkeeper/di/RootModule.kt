@@ -9,6 +9,8 @@ import ru.astrainteractive.astralibs.command.api.registrar.PaperCommandRegistrar
 import ru.astrainteractive.astralibs.coroutines.DefaultBukkitDispatchers
 import ru.astrainteractive.astralibs.lifecycle.Lifecycle
 import ru.astrainteractive.astralibs.lifecycle.LifecyclePlugin
+import ru.astrainteractive.astralibs.lifecycle.asLifecycle
+import ru.astrainteractive.klibs.mikro.core.logging.JUtiltLogger
 import ru.astrainteractive.soulkeeper.command.di.CommandModule
 import ru.astrainteractive.soulkeeper.core.di.BukkitCoreModule
 import ru.astrainteractive.soulkeeper.core.di.CoreModule
@@ -57,26 +59,17 @@ internal class RootModule(plugin: LifecyclePlugin) {
         lifecyclePlugin = plugin,
     )
 
-    private val lifecycles: List<Lifecycle>
-        get() = listOf(
-            coreModule.lifecycle,
-            bukkitCoreModule.lifecycle,
-            soulsDaoModule.lifecycle,
-            bukkitEventModule.lifecycle,
-            soulsModule.lifecycle,
-            commandModule.lifecycle
+    val lifecycle: Lifecycle = listOf(
+        coreModule.lifecycle,
+        bukkitCoreModule.lifecycle,
+        soulsDaoModule.lifecycle,
+        bukkitEventModule.lifecycle,
+        soulsModule.lifecycle,
+        commandModule.lifecycle,
+        Lifecycle.Lambda(
+            onDisable = {
+                HandlerList.unregisterAll(bukkitCoreModule.plugin)
+            }
         )
-
-    val lifecycle = Lifecycle.Lambda(
-        onEnable = {
-            lifecycles.forEach(Lifecycle::onEnable)
-        },
-        onDisable = {
-            HandlerList.unregisterAll(bukkitCoreModule.plugin)
-            lifecycles.forEach(Lifecycle::onDisable)
-        },
-        onReload = {
-            lifecycles.forEach(Lifecycle::onReload)
-        }
-    )
+    ).asLifecycle(logger = JUtiltLogger("SoulKeeper-RootModule"))
 }

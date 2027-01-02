@@ -18,6 +18,7 @@ import net.minecraftforge.event.entity.living.LivingDropsEvent
 import net.minecraftforge.event.entity.living.LivingExperienceDropEvent
 import net.minecraftforge.eventbus.api.EventPriority
 import ru.astrainteractive.astralibs.event.flowEvent
+import ru.astrainteractive.astralibs.serialization.MinecraftItemStackSerializer
 import ru.astrainteractive.astralibs.server.location.KLocation
 import ru.astrainteractive.astralibs.server.player.OnlineKPlayer
 import ru.astrainteractive.astralibs.server.util.asLocatable
@@ -30,7 +31,6 @@ import ru.astrainteractive.klibs.mikro.core.logging.Logger
 import ru.astrainteractive.klibs.mikro.core.util.tryCast
 import ru.astrainteractive.soulkeeper.core.platform.api.EffectEmitter
 import ru.astrainteractive.soulkeeper.core.plugin.model.SoulsConfig
-import ru.astrainteractive.soulkeeper.core.serialization.ItemStackSerializer
 import ru.astrainteractive.soulkeeper.data.dao.soul.api.SoulRepository
 import ru.astrainteractive.soulkeeper.data.dao.soul.krate.PlayerSoulKrate
 import ru.astrainteractive.soulkeeper.data.dao.soul.model.DefaultSoul
@@ -38,7 +38,6 @@ import ru.astrainteractive.soulkeeper.data.dao.soul.model.ItemDatabaseSoul
 import ru.astrainteractive.soulkeeper.data.dao.soul.model.StringFormatObject
 import java.io.File
 import kotlin.collections.isNotEmpty
-import kotlin.collections.map
 import kotlin.collections.orEmpty
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
@@ -220,15 +219,20 @@ internal class ForgeSoulEvents(
 
     private fun takeItems(event: LivingDropsEvent): List<StringFormatObject> {
         val keepInventory = event.entity.level().gameRules.getBoolean(GameRules.RULE_KEEPINVENTORY)
-        return when {
-            keepInventory -> emptyList()
-            else -> {
-                event.drops
-                    .map(ItemEntity::getItem)
-                    .map(ItemStackSerializer::encodeToString)
-                    .map(::StringFormatObject)
-                    .also { event.drops.clear() }
+        if (keepInventory) return emptyList()
+        val failedDrops = mutableListOf<ItemEntity>()
+        val encoded = buildList {
+            event.drops.forEach { itemEntity ->
+                MinecraftItemStackSerializer.encodeToString(itemEntity.item)
+                    .onSuccess { raw -> add(StringFormatObject(raw)) }
+                    .onFailure { t ->
+                        error(t) { "Failed to serialize item stack" }
+                        failedDrops.add(itemEntity)
+                    }
             }
         }
+        event.drops.clear()
+        event.drops.addAll(failedDrops)
+        return encoded
     }
 }

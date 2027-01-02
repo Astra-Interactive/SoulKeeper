@@ -8,6 +8,8 @@ import ru.astrainteractive.astralibs.command.brigadier.command.MinecraftMultipla
 import ru.astrainteractive.astralibs.command.registrar.NeoForgeCommandRegistrarContext
 import ru.astrainteractive.astralibs.coroutines.MinecraftDispatchers
 import ru.astrainteractive.astralibs.lifecycle.Lifecycle
+import ru.astrainteractive.astralibs.lifecycle.asLifecycle
+import ru.astrainteractive.klibs.mikro.core.logging.JUtiltLogger
 import ru.astrainteractive.soulkeeper.command.di.CommandModule
 import ru.astrainteractive.soulkeeper.core.di.CoreModule
 import ru.astrainteractive.soulkeeper.core.platform.NeoForgeEffectEmitter
@@ -27,7 +29,7 @@ internal class RootModule(private val plugin: Lifecycle) {
             .also(File::mkdirs)
     }
 
-    val coreModule: CoreModule by lazy {
+    private val coreModule: CoreModule by lazy {
         CoreModule(
             dataFolder = dataFolder,
             dispatchers = MinecraftDispatchers(),
@@ -61,7 +63,9 @@ internal class RootModule(private val plugin: Lifecycle) {
             effectEmitter = coreModule.effectEmitter
         )
     }
-    private val commandRegistrarContext = NeoForgeCommandRegistrarContext(mainScope = coreModule.unconfinedScope)
+    private val commandRegistrarContext by lazy {
+        NeoForgeCommandRegistrarContext(mainScope = coreModule.unconfinedScope)
+    }
     private val commandModule by lazy {
         CommandModule(
             coreModule = coreModule,
@@ -72,24 +76,13 @@ internal class RootModule(private val plugin: Lifecycle) {
         )
     }
 
-    private val lifecycles: List<Lifecycle>
-        get() = listOf(
+    val lifecycle: Lifecycle by lazy {
+        listOf(
             coreModule.lifecycle,
             soulsDaoModule.lifecycle,
             forgeEventModule.lifecycle,
             soulsModule.lifecycle,
             commandModule.lifecycle
-        )
-
-    val lifecycle = Lifecycle.Lambda(
-        onEnable = {
-            lifecycles.forEach(Lifecycle::onEnable)
-        },
-        onDisable = {
-            lifecycles.forEach(Lifecycle::onDisable)
-        },
-        onReload = {
-            lifecycles.forEach(Lifecycle::onReload)
-        }
-    )
+        ).asLifecycle(logger = JUtiltLogger("SoulKeeper-RootModule"))
+    }
 }

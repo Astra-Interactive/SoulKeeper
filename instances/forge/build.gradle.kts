@@ -22,7 +22,11 @@ linter {
 repositories {
     minecraft.mavenizer(this)
     mavenCentral()
+    maven("https://reposilite.astrainteractive.ru/releases") {
+        content { includeGroupAndSubgroups("ru.astrainteractive") }
+    }
     mavenLocal()
+    maven("https://maven.creeperhost.net/")
     maven(fg.forgeMaven)
     maven(fg.minecraftLibsMaven)
 }

@@ -12,7 +12,6 @@ import ru.astrainteractive.klibs.kstorage.api.CachedKrate
 import ru.astrainteractive.klibs.kstorage.api.getValue
 import ru.astrainteractive.klibs.mikro.core.logging.JUtiltLogger
 import ru.astrainteractive.klibs.mikro.core.logging.Logger
-import ru.astrainteractive.soulkeeper.command.api.CommandExceptionHandler
 import ru.astrainteractive.soulkeeper.core.plugin.model.PluginPermission
 import ru.astrainteractive.soulkeeper.core.plugin.model.PluginTranslation
 import ru.astrainteractive.soulkeeper.data.dao.soul.krate.PlayerSoulKrate
@@ -27,7 +26,6 @@ internal class SoulKrateLiteralArgumentBuilder(
     private val dataFolder: File,
     private val ioScope: CoroutineScope,
     private val playerInventory: PlayerInventory,
-    private val commandExceptionHandler: CommandExceptionHandler,
     translationKrate: CachedKrate<PluginTranslation>
 ) : Logger by JUtiltLogger("SoulKrateLiteralArgumentBuilder") {
     private val translation by translationKrate
@@ -49,7 +47,7 @@ internal class SoulKrateLiteralArgumentBuilder(
                             "index",
                             IntegerArgumentType.integer()
                         ) { indexArg ->
-                            runs(commandExceptionHandler::onFailure) { ctx ->
+                            runs { ctx ->
                                 ctx.requirePermission(PluginPermission.LoadSouls)
                                 val player = ctx.requirePlayer()
                                 val instant = Instant.fromEpochSeconds(ctx.requireArgument(instantArg))
