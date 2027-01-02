@@ -1,18 +1,16 @@
 package ru.astrainteractive.soulkeeper.core.di
 
-import com.charleskorn.kaml.PolymorphismStyle
-import com.charleskorn.kaml.Yaml
-import kotlinx.coroutines.cancel
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.serialization.StringFormat
 import kotlinx.serialization.json.Json
 import ru.astrainteractive.astralibs.command.api.brigadier.command.MultiplatformCommand
-import ru.astrainteractive.astralibs.coroutines.withTimings
+import ru.astrainteractive.astralibs.coroutines.DefaultCoroutineScopes
 import ru.astrainteractive.astralibs.lifecycle.Lifecycle
+import ru.astrainteractive.astralibs.lifecycle.compositeLifecycle
 import ru.astrainteractive.astralibs.util.YamlStringFormat
 import ru.astrainteractive.astralibs.util.parseOrWriteIntoDefault
 import ru.astrainteractive.klibs.kstorage.api.asCachedKrate
 import ru.astrainteractive.klibs.kstorage.api.impl.DefaultMutableKrate
-import ru.astrainteractive.klibs.mikro.core.coroutines.CoroutineFeature
 import ru.astrainteractive.klibs.mikro.core.dispatchers.KotlinDispatchers
 import ru.astrainteractive.klibs.mikro.core.logging.JUtiltLogger
 import ru.astrainteractive.klibs.mikro.core.logging.Logger
@@ -31,27 +29,20 @@ class CoreModule(
 
     val clock: Clock = Clock.System
 
-    val ioScope = CoroutineFeature.IO.withTimings()
-    val unconfinedScope = CoroutineFeature.Unconfined.withTimings()
-    val mainScope by lazy {
-        CoroutineFeature
-            .Default(dispatchers.Main)
-            .withTimings()
-    }
+    private val coroutineScopes = DefaultCoroutineScopes(dispatchers = dispatchers, logger = this)
+    val ioScope: CoroutineScope = coroutineScopes.ioScope
+    val unconfinedScope: CoroutineScope = coroutineScopes.unconfinedScope
+    val mainScope: CoroutineScope
+        get() = coroutineScopes.mainScope
 
-    val yamlFormat: StringFormat = YamlStringFormat(
-        configuration = Yaml.default.configuration.copy(
-            encodeDefaults = true,
-            strictMode = false,
-            polymorphismStyle = PolymorphismStyle.Property
-        ),
-    )
+    val yamlFormat: StringFormat = YamlStringFormat.withPropertyPolymorphism()
 
     val translation = DefaultMutableKrate(
         factory = ::PluginTranslation,
         loader = {
             yamlFormat.parseOrWriteIntoDefault(
                 file = dataFolder.resolve("translations.yml"),
+                logger = this,
                 default = ::PluginTranslation
             )
         }
@@ -60,7 +51,11 @@ class CoreModule(
     val soulsConfigKrate = DefaultMutableKrate(
         factory = ::SoulsConfig,
         loader = {
-            yamlFormat.parseOrWriteIntoDefault(file = dataFolder.resolve("souls_config.yml"), default = ::SoulsConfig)
+            yamlFormat.parseOrWriteIntoDefault(
+                file = dataFolder.resolve("souls_config.yml"),
+                logger = this,
+                default = ::SoulsConfig
+            )
         }
     ).asCachedKrate()
 
@@ -70,16 +65,14 @@ class CoreModule(
         prettyPrint = true
     }
 
-    val lifecycle: Lifecycle = Lifecycle.Lambda(
-        onEnable = {},
-        onReload = {
-            soulsConfigKrate.getValue()
-            translation.getValue()
-        },
-        onDisable = {
-            unconfinedScope.cancel()
-            ioScope.cancel()
-            mainScope.cancel()
-        }
+    val lifecycle: Lifecycle = compositeLifecycle(
+        coroutineScopes,
+        Lifecycle.Lambda(
+            onReload = {
+                soulsConfigKrate.getValue()
+                translation.getValue()
+            }
+        ),
+        logger = this
     )
 }

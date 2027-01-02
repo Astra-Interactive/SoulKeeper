@@ -22,6 +22,5 @@ dependencies {
     implementation(libs.kotlin.json.serialization)
     implementation(libs.minecraft.astralibs.core)
     implementation(libs.minecraft.astralibs.bukkit.core)
-    implementation(libs.minecraft.astralibs.menu.bukkit)
     implementation(projects.modules.core.api)
 }
